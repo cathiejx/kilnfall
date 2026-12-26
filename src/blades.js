@@ -12,5 +12,6 @@ const SPOTS = [[8.5, 9, 'falchion'], [-9.5, 7.5, 'long'], [-10, -7, 'cleaver'], 
 export function plantAll(scene) {
   const { x: X, z: Z } = SITES.swords, kinds = ['long', 'cleaver', 'falchion', 'monolith', 'great']; let n = 0;
   const put = (x, z, kind) => { let a = 0; while (a < 12 && solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + .7)) { x += Math.sin(a * 2.4) * .8; z += Math.cos(a * 2.4) * .8; a++; } const i = n++, solid = { x, z, r: .2, top: 0 }, k = { x, z, y: height(x, z), r: .2, solid, cap: RAW.clay, turn: i * 1.3, tx: Math.sin(i * 3) * .13, tz: Math.cos(i * 5) * .13 }; solids.push(solid); props.push(setIn(k, kind, scene)); };
-  for (const s of SPOTS) put(...s); for (let i = 0; i < 10; i++) { const a = i * 2.39996 + 1.1, d = 5 + Math.sqrt(i) * 4; put(X + Math.sin(a) * d, Z + Math.cos(a) * d, kinds[i % 5]); }
+  for (const s of SPOTS) put(...s);
+  let i = 0; for (const k of props) if (!k.arm && !k.solid.climb && k.parts?.length === 1 && Math.hypot(k.x - X, k.z - Z) < 21 && k.r < .33 && k.top - k.y > 1.2 && k.parts[0].children.length === 5) { k.r = .2; k.turn = i * 1.3; k.tx = Math.sin(i * 3) * .13; k.tz = Math.cos(i * 5) * .13; setIn(k, kinds[i++ % 5], scene); } // every one that is not a tower
 }
