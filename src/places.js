@@ -10,19 +10,19 @@ const rock = mat(0xb9604f), cap = mat(0xe2a07c), pale = mat(0xe9c7a0), brick = m
 const crowns = [], glazed = mat(0x44a894); [rock, cap, pale, brick, glazed].forEach(m => veil(m, 1.6)); // the camera looks through these too
 
 /** A round block to stand on: sides of one colour, top of another. */
-function block(scene, x, z, r, top, side = rock, lid = cap, n = 14) {
+export function block(scene, x, z, r, top, side = rock, lid = cap, n = 14) {
   const foot = height(x, z) - 1.2, h = top - foot; mesh(new T.CylinderGeometry(r * .97, r * 1.05, h - .16, n), side, x, foot + h / 2 - .08, z, scene); mesh(new T.CylinderGeometry(r, r, .18, n), lid, x, top - .09, z, scene);
   solids.push({ x, z, r, top, climb: true });
 }
-function deck(scene, x, z, w, d, top) { mesh(new T.BoxGeometry(w, .5, d), pale, x, top - .25, z, scene); mesh(new T.BoxGeometry(w, .22, d * .3), brick, x, top - .6, z, scene); decks.push({ x, z, w, d, top }); }
+export function deck(scene, x, z, w, d, top) { mesh(new T.BoxGeometry(w, .5, d), pale, x, top - .25, z, scene); mesh(new T.BoxGeometry(w, .22, d * .3), brick, x, top - .6, z, scene); decks.push({ x, z, w, d, top }); }
 /** Several shapes in one mesh. `runs` tells the blade where each closed shell ends. */
-function join(list) { const g = new T.BufferGeometry(), l = list.map(a => a.index ? a.toNonIndexed() : a), runs = []; let n = 0; for (const a of l) runs.push(n += a.attributes.position.count); for (const k of ['position', 'normal']) { const out = new Float32Array(n * 3); let at = 0; for (const a of l) { out.set(a.attributes[k].array, at); at += a.attributes[k].array.length; } g.setAttribute(k, new T.BufferAttribute(out, 3)); } g.userData.runs = runs; return g; }
+export function join(list) { const g = new T.BufferGeometry(), l = list.map(a => a.index ? a.toNonIndexed() : a), runs = []; let n = 0; for (const a of l) runs.push(n += a.attributes.position.count); for (const k of ['position', 'normal']) { const out = new Float32Array(n * 3); let at = 0; for (const a of l) { out.set(a.attributes[k].array, at); at += a.attributes[k].array.length; } g.setAttribute(k, new T.BufferAttribute(out, 3)); } g.userData.runs = runs; return g; }
 /** What stands still and cannot be cut is melted into one mesh for each material, place by place. */
-function fuse(scene, from) {
+export function fuse(scene, from) {
   const cuttable = new Set(props.flatMap(p => p.parts)), by = new Map(), gone = [];
   for (const top of scene.children.slice(from)) { if (cuttable.has(top) || !(top.isMesh || top.userData.still)) continue; top.updateMatrixWorld(true); top.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.material.isMeshToonMaterial) return; const k = o.material.uuid + o.castShadow + o.receiveShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(o); }); }
   for (const l of by.values()) { if (l.length < 2) continue; const o = new T.Mesh(join(l.map(m => (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld))), l[0].material); o.castShadow = l[0].castShadow; o.receiveShadow = l[0].receiveShadow; scene.add(o); gone.push(...l); }
-  gone.forEach(o => o.removeFromParent());
+  gone.forEach(o => o.removeFromParent()); return by.size;
 }
 const lumps = l => join(l.map(([x, y, z, r]) => new T.IcosahedronGeometry(r, 2).scale(1, .78, 1).translate(x, y, z))), CROWN = [lumps([[0, 1.2, 0, 1.75], [1.35, .75, .4, 1.15], [-1.2, .85, -.5, 1.25]]), lumps([[.2, 2.3, .1, 1.1]])], TRUNK = new T.CylinderGeometry(.17, .36, 4, 9).translate(0, 1.8, 0);
 export function tree(scene, x, z, y, s, a = leaf, b = leaf2) {
@@ -67,15 +67,15 @@ function ribs(scene) { // what is left of a pot as big as a house; a tunnel to r
     props.push({ x, z, y, top: y + R + .34, r: .4, parts: [o], feet, fall: V(Math.sin(a), 0, Math.cos(a)), cap: RAW.clay, solid: { get top() { return feet[0].top; }, set top(v) { feet.forEach(f => f.top = v); } } }); } // both legs go together
 }
 function giant(scene) { // far off, over the dunes: the great kiln, still smoking
-  const m = mat(0x8d4350), g = new T.Group(); g.position.set(-116, 3, -112); g.scale.setScalar(7.5); scene.add(g);
+  const m = mat(0x8d4350), g = new T.Group(); g.position.set(-232, 3, -224); g.scale.setScalar(7.5); scene.add(g);
   mesh(new T.LatheGeometry([[2.9, 0], [3, 1], [2.3, 2.6], [1.2, 3.7], [.9, 4.6], [.8, 6.4], [1.05, 6.5], [1.05, 6.9], [.6, 6.9]].map(p => new T.Vector2(...p)), 12), m, 0, 0, 0, g).castShadow = false;
   const puffs = Array.from({ length: 9 }, () => { const o = new T.Mesh(new T.IcosahedronGeometry(1, 2), mat(0xc98a86)); scene.add(o); return o; });
-  return t => puffs.forEach((o, i) => { const f = (i / 9 + t * .018) % 1; o.position.set(-116 + f * f * 48, 55 + f * 36, -112 + Math.sin(i * 2 + f * 5) * 1.5); o.scale.setScalar((2.4 + f * 9) * Math.min(1, f * 8, (1 - f) * 3)); });
+  return t => puffs.forEach((o, i) => { const f = (i / 9 + t * .018) % 1; o.position.set(-232 + f * f * 48, 55 + f * 36, -224 + Math.sin(i * 2 + f * 5) * 1.5); o.scale.setScalar((2.4 + f * 9) * Math.min(1, f * 8, (1 - f) * 3)); });
 }
 const SHAPES = [[[.22, 0], [.42, .3], [.4, .62], [.2, .84], [.27, .96], [.16, .96]], [[.26, 0], [.5, .22], [.52, .46], [.34, .62], [.38, .7], [.26, .7]], [[.18, 0], [.32, .3], [.34, .8], [.15, 1.15], [.2, 1.3], [.1, 1.3]]];
 const out = ([x, z, ...a]) => { const r = Math.hypot(x, z), k = r < 15 ? 1 : 2.35; return [x * k, z * k, ...a]; }, clear = (x, z, m) => !solids.some(s => Math.hypot(s.x - x, s.z - z) < Math.min(s.r, 9) + m) && Math.hypot(x - POND.x, z - POND.z) > POND.r + m;
 export const pots = []; // to be broken. They are back when nobody is looking
-function pot(scene, x, z, s, i) {
+export function pot(scene, x, z, s, i) {
   const y = height(x, z), col = [0xb04a4a, 0xe9c7a0, 0x3c9a94][i % 3], o = new T.Group(); o.position.set(x, y - .04, z); o.rotation.y = i; o.scale.setScalar(s); scene.add(o);
   mesh(new T.LatheGeometry(closed(SHAPES[i % 3]), 9), [brick, pale, glazed][i % 3], 0, 0, 0, o);
   const solid = { x, z, r: .42 * s, top: y + [.96, .7, 1.3][i % 3] * s }; solids.push(solid); pots.push({ x, y, z, r: .45 * s, o, col, solid, top: solid.top, gone: 0 });
@@ -93,7 +93,7 @@ function banners(scene, uniforms) { // tall cloths beside the paths; they show w
 const wild = (n, seed, big) => Array.from({ length: n }, (_, i) => { const q = k => { const v = Math.sin((i + 1) * 12.9898 * k + seed * 78.233) * 43758.5453; return v - Math.floor(v); }, a = i * 2.39996 + seed, r = 16 + Math.sqrt((i + q(1) * .8) / n) * 29; return [Math.sin(a) * r, Math.cos(a) * r, .6 + q(2) * big]; });
 /** Things that glow at night. */
 export const lamps = [];
-const lamp = (g, x, y, z, parent) => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: C.ink })); m.position.set(x, y, z); parent.add(m); lamps.push(m); return m; };
+export const lamp = (g, x, y, z, parent) => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: C.ink })); m.position.set(x, y, z); parent.add(m); lamps.push(m); return m; };
 /** Great turntables that carry whoever stands on them. */
 export const spins = [];
 const lathe = (pts, n = 12) => new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), n);
@@ -176,10 +176,10 @@ export function horizon(scene, uniforms) {
   /* the walking jars, three of them, as tall as towers: a body slung between four long legs that are set down one at a time */
   const near = kiln({ thin: { value: .2 }, foot: { value: 4 } }), dye = (g, f) => { const p = g.attributes.position, t = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i += 3) { const c = f((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3); for (let k = 0; k < 9; k++) t[i * 3 + k] = c[k % 3]; } g.setAttribute('tint', new T.BufferAttribute(t, 3)); return g; };
   const jar = dye(facet(lathe([[0, -8], [3, -7.6], [7.4, -3], [8.6, 1], [8.4, 3], [7.8, 5], [4.6, 9], [3.2, 10.6], [3, 14], [4.4, 15], [4.4, 16], [0, 15.4]], 11)), y => y > 1 && y < 3 ? [.8, .5, .17] : y > 3 && y < 5.4 ? [.1, .4, .38] : [.42, .16, .14]), bone = dye(facet(new T.CylinderGeometry(1.15, .7, 1, 6)), () => [.36, .14, .15]);
-  const herd = [[0, 1.35, 208], [.17, 1, 222], [-.13, .8, 214]], legs = new T.InstancedMesh(bone, near, 24), jars = new T.InstancedMesh(jar, near, 3); legs.frustumCulled = jars.frustumCulled = false; scene.add(legs, jars);
+  const herd = [[0, 1.35, 318], [.13, 1, 332], [-.1, .8, 325]], legs = new T.InstancedMesh(bone, near, 24), jars = new T.InstancedMesh(jar, near, 3); legs.frustumCulled = jars.frustumCulled = false; scene.add(legs, jars);
   const M = new T.Matrix4(), Q = new T.Quaternion(), S = V(), hip = V(), foot = V(), knee = V(), out = V(), d = V(), UP = V(0, 1, 0), mid = V(), feet = [[1, 1], [-1, -1], [1, -1], [-1, 1]]; let n1 = 0;
   const limb = (p, q, w) => { d.subVectors(q, p); const l = d.length(); mid.addVectors(p, q).multiplyScalar(.5); Q.setFromUnitVectors(UP, d.divideScalar(-l)); legs.setMatrixAt(n1++, M.compose(mid, Q, S.set(w, l, w))); };
-  return t => { n1 = 0; herd.forEach(([lead, s, r], i) => {
+  return (t, h) => { ring.position.set(h.x * .8, 0, h.z * .8); n1 = 0; herd.forEach(([lead, s, r], i) => {
       const v = 3.1, len = 15 * s, go = t * v + i * 40, A = 2.15 + lead - go / r, y = height(Math.sin(A) * r, Math.cos(A) * r) - 1, X = Math.sin(A) * r, Z = Math.cos(A) * r, fx = -Math.cos(A), fz = Math.sin(A), sx = -fz, sz = fx, beat = go / len * Math.PI * 2, high = y + 27 * s + Math.sin(beat * 2) * .5 * s;
       mid.set(X, high, Z); Q.setFromEuler(E.set(Math.sin(beat * 2 + 1) * .025, Math.atan2(fx, fz), Math.sin(beat) * .045)); jars.setMatrixAt(i, M.compose(mid, Q, S.set(s, s, s)));
       feet.forEach(([l, f], k) => { let u = go / len + k * .25; u -= Math.floor(u); const step = u < .72 ? .5 - u / .72 : -.5 + smooth((u - .72) / .28), lift = u < .72 ? 0 : Math.sin((u - .72) / .28 * Math.PI) * 6 * s, along = (f * 7 + step * .72 * 15) * s, wide = l * 9.5 * s;

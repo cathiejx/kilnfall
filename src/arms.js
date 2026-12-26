@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mat, mesh, weld } from './util.js';
 import { WEIRD } from './weird.js';
+import { play, mirror } from './keys.js';
 
 /* The weapons. Any that stands in the ground can be pulled out, and the one he had is left in its place. Each has its own string of cuts, its own
    tempo, and its own five R moves. He is no wizard: but some of these are very old, and there are dregs left in them. A dreg is always small, and only
@@ -164,7 +165,7 @@ const GIVES = { gust: { gust: 1 }, stone: { teeth: 3 }, echo: { echo: 1 }, pull:
 export function spec(id) {
   let o = made.get(id); if (o) return o; const [kind, z = 1, w = 1, metal = 'iron', dreg = '', lent = '', turned = '', token = ''] = id.split('|'), A = ARMS[kind], M = METALS[metal], len = Math.min(4.3, Math.max(1.12, A.len * z)), size = len / A.len, mass = size * w ** .7 * (M.heft || 1), own = (A.moves || Array(5).fill(null)).slice(), lim = (v, a, b) => Math.min(b, Math.max(a, v));
   for (const l of lent.split(',')) if (l) own[+l[0]] = (ARMS[l.slice(1)].moves || [])[+l[0]] || own[+l[0]]; const give = (m, g) => m && ({ ...m, ...(m.cast && g.echo ? {} : g), then: give(m.then, g.teeth ? {} : g) }); if (dreg && dreg !== A.dreg) own.forEach((m, i) => { if (m) own[i] = give(m, dreg === 'sand' ? i === 2 || i === 3 ? { ghost: 1 } : {} : GIVES[dreg] || {}); });
-  o = { ...A, kind, size, wide: +w, metal, token, turned: !!turned, mass, len, slow: lim(A.slow * mass ** .42, .5, 1.95), heavy: lim(A.heavy * mass ** .26, .68, 1.5), dmg: A.dmg * mass ** .75 * (M.bite || 1), push: A.push * mass ** .7, gait: lim(A.gait * mass ** -.1, .8, 1.2), crush: A.crush || A.dmg * mass > 1.55 ? 1 : 0, dreg: dreg || A.dreg, own: own.some(Boolean) && own };
+  o = { ...A, kind, size, wide: +w, metal, token, turned: !!turned, mass, len, slow: lim(A.slow * mass ** .42, .5, 1.95), heavy: lim(A.heavy * mass ** .26, .68, 1.5), dmg: (A.dmg * mass ** .75) ** .5 * (M.bite || 1) /* they are all equally quick, so the light ones may bite too */, push: A.push * mass ** .7, gait: lim(A.gait * mass ** -.1, .8, 1.2), crush: A.crush || A.dmg * mass > 1.55 ? 1 : 0, dreg: dreg || A.dreg, own: own.some(Boolean) && own };
   made.set(id, o); return o;
 }
 /** Any one of this kind; or anything at all. */
@@ -172,11 +173,11 @@ export function any(kind) {
   const pick = l => l[Math.floor(Math.random() * l.length)], r = (a, b) => a + Math.random() * (b - a), q = Math.random(); kind ||= pick(KINDS_OF); const size = q < .17 ? r(.68, .86) : q < .52 ? r(.92, 1.12) : q < .84 ? r(1.18, 1.45) : r(1.5, 1.9), lent = new Map(), n = q < .3 ? 0 : Math.random() < .55 ? 1 : Math.random() < .5 ? 2 : 0; for (let i = 0; i < n; i++) { const from = pick(KINDS_OF); if (from !== kind && ARMS[from].moves) { const at = Math.floor(Math.random() * 5); lent.set(at, at + from); } }
   return [kind, size.toFixed(2), r(.82, 1.34).toFixed(2), Math.random() < .25 ? 'iron' : pick(Object.keys(METALS)), Math.random() < .34 ? pick(Object.keys(DREGS)) : '', [...lent.values()].join(), Math.random() < .4 ? 1 : '', Math.random() < .6 ? pick(TOKENS) : ''].join('|');
 }
-const turn = m => m.cut.thrust || m.cut.drop ? m : { ...m, side: -m.side, cut: { ...m.cut, from: -m.cut.from, to: -m.cut.to, ...(m.cut.spin ? { spin: -m.cut.spin } : {}) } };
+const turn = m => m.drawn?.mate || m.drawn?.off ? m : m.keyed ? play(mirror(m.drawn), 1, m.last) : m.cut.thrust || m.cut.drop ? m : { ...m, side: -m.side, cut: { ...m.cut, from: -m.cut.from, to: -m.cut.to, ...(m.cut.spin ? { spin: -m.cut.spin } : {}) } };
 export function kit(id, STRING, MOVES, AIR) {
-  const A = spec(id), far = m => ({ ...m, range: m.range && m.range + (A.len - 2) * .85, push: m.push * A.push, stop: m.stop * (A.dmg > 1.5 ? 1.5 : 1), crush: A.crush, dreg: m.heavy && A.dreg, then: m.then && far(m.then) }), all = (o, k) => Object.fromEntries(Object.entries(o).map(([n, m]) => [n, far(slowed(m, k, A.dmg))])), own = A.own ? Object.fromEntries(SLOTS.map((n, i) => [n, A.own[i]]).filter(l => l[1])) : {};
+  const A = spec(id), done = m => m.keyed ? { ...m, dmg: m.dmg * A.dmg, post: m.post * Math.max(1, A.dmg * .8), ...(m.shotDmg ? { shotDmg: m.shotDmg * A.dmg } : {}) } : slowed(m, 1, A.dmg), far = m => ({ ...m, range: m.range && m.range + (A.len - 2) * .85, push: m.push * A.push, stop: m.stop * (A.dmg > 1.5 ? 1.5 : 1), crush: A.crush, dreg: m.heavy && A.dreg, then: m.then && far(m.then) }), all = (o, k) => Object.fromEntries(Object.entries(o).map(([n, m]) => [n, far(done(m))])), own = A.own ? Object.fromEntries(SLOTS.map((n, i) => [n, A.own[i]]).filter(l => l[1])) : {};
   if (A.rift) { const m = far(RIFT), one = o => Object.fromEntries(Object.keys(o).map(n => [n, m])); return { ...A, id, string: [m], moves: one(MOVES), air: one(AIR) }; } // it has the one blow, whatever is asked of it
-  return { ...A, id, string: (A.string ?? STRING).map(m => far(slowed(A.turned ? turn(m) : m, A.slow, A.dmg))), moves: all({ ...MOVES, ...own }, A.heavy), air: all(AIR, Math.min(1.2, A.heavy)) };
+  return { ...A, id, string: (A.string ?? STRING).map(m => far(done(A.turned ? turn(m) : m))), moves: all({ ...MOVES, ...own }, A.heavy), air: all(AIR, Math.min(1.2, A.heavy)) };
 }
 const lit = c => new T.MeshBasicMaterial({ color: c }), steel = mat(0xa9a6c4), dull = mat(0x6f6b8c), dark = mat(0x4a4660), gold = mat(0xb08a3e), grip = mat(0x4a2b3f), wood = mat(0x7a4a3a), moss = mat(0x3c6b34), leaf = mat(0x7fb04a), stone = mat(0x7d7f8f), old = mat(0x8f6f6a), ice = mat(0xa8d4ee), ember = lit(0xff7a2a), rune = lit(0x54d0c0), bright = mat(0xe9eef6), rust = mat(0x9a5a44), violet = lit(0xb79cf0), blood = mat(0x9c3450);
 /** Make one. It runs along +Y from the grip, with the guard at .23. `edge` is the bright line that tells of a riposte. */
@@ -234,3 +235,5 @@ function finish(w, A, add, box, ball) {
   if (by) w.traverse(o => { if (o.isMesh && o.parent !== w && by.has(o.material)) o.material = toneOf(by.get(o.material)); }); if (WEIRD[A.kind]) { if (Math.abs(k - 1) > .01) w.scale.setScalar(k); return; } // what moves is made bigger all over
   for (const o of w.children) { if (by?.has(o.material)) o.material = toneOf(by.get(o.material)); if (Math.abs(k - 1) < .01 && Math.abs(x - 1) < .01) continue; o.updateMatrix(); const g = o.geometry = o.geometry.clone().applyMatrix4(o.matrix); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), q = sx(y); p.setXYZ(i, p.getX(i) * q, y > .23 ? .23 + (y - .23) * (A.len - .23) / (ARMS[A.kind].len - .23) : y < -.35 ? -.35 + (y + .35) * Math.min(1.25, k) : y, p.getZ(i) * q); } g.computeVertexNormals(); g.computeBoundingSphere(); }
 }
+/** Give a kind its own string of four and its own five R moves, as they were drawn. */
+export function adopt(kind, set) { if (set.shape) WEIRD[kind] = set.shape; if (!ARMS[kind]) { ARMS[kind] = { slow: 1, heavy: 1, dmg: 1, push: 1, gait: 1, ...set.stats }; KINDS_OF.push(kind); } else Object.assign(ARMS[kind], set.stats); ARMS[kind].string = set.string.map((k, i) => play(k, 1, i === set.string.length - 1)); ARMS[kind].moves = set.moves.map(k => play(k, 0)); made.clear(); return ARMS[kind]; }

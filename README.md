@@ -27,6 +27,10 @@ Then open http://localhost:5173. There is no build step and nothing to install: 
 | ... leap off | Space. R on the way down plunges |
 | Take another sword | E beside one that stands in the ground. His old one stays in its place |
 | Pick up, toss | E (a round-pot button on a phone, RB on a gamepad) takes the nearest pot or cut piece. E again tosses it up in front of you, to be cut out of the air; slash throws it. What is too heavy to lift has to be cut smaller |
+| Talk, trade, use | E beside a villager, a lever, a wheel or a bell-rope |
+| Take gear | E at something that turns on a low stone. He wears one thing on his back, one on his feet and one at his belt |
+| Belt item | V (left trigger on a gamepad; on a phone a button that appears when he wears one) |
+| Back item | jump, and hold it in the air |
 | Camera | mouse, or arrow keys |
 | Wake the colossus | hit the hill in the west, or press T |
 | Sandbox | When the last golem falls, more get up out of the sand a few seconds later, and every third time it is a giant. G adds a golem, B adds a giant, H adds a husk or two, X clears them and keeps it quiet until you add another, P makes them stop or start fighting |
@@ -35,6 +39,29 @@ Then open http://localhost:5173. There is no build step and nothing to install: 
 On a phone, the left half of the screen is a stick (push it all the way to run) and dragging the right half turns the camera. Gamepads work too. Leaves, golems and kilns open a round window when they would hide the cat.
 
 Leave him alone and he plants the sword and stands behind it, and in the end goes down on one knee. There are no bars at all. He flinches the way he was hit; when he is badly hurt the edges of the picture darken and pulse, and he shakes when his guard is about to go. He heals after five seconds without a blow. Golems and husks have no bars either: they blacken as they are hurt, and they tremble when their posture is about to break.
+
+## The world
+
+The kiln basin lies in the middle. Round it are eight lands, each with its own ground, people, village and at least eight things to do:
+
+| where | |
+|---|---|
+| south | porcelain snow: a frozen wave to climb, sledge run, cable baskets, curling, hot springs |
+| south-east | lotus marsh: a village on stilts, a frog choir, an island that is asleep |
+| east | the great wood: houses in giant trees, lifts, a sapling catapult, a drum that makes everybody dance |
+| north-east | striped canyon: a stone harp, a kite that carries him, nests in the cliff |
+| north | ember fields: glass-blowers and smiths, a furnace that casts weapons, a plugged volcano |
+| north-west | the dry sea: a ship broken in two, a lighthouse, a whale |
+| west | harvest town: a clock tower and a fair, with a wheel, a strength bell, a cannon and a boxer |
+| south-west | floating ruins: islands to climb, and a great orrery |
+
+Some of the people show what they would like in a bubble, and give something for it. Fourteen kinds of creature live out there, from glass jellyfish to a scarecrow that only moves when he looks away. Ring the great bell in the basin ten times.
+
+## Gear
+
+| back | feet | belt (V) |
+|---|---|---|
+| kettle, wings, balloon, parasol, beetle | springs, skates, lilies, geckos, feathers, boulders | hook, blink, bombs, vine, mole, hoops, trampoline, board, flute |
 
 ## Husks
 
@@ -55,7 +82,7 @@ Empty suits of armour, about his own height, that lie at twenty-three places and
 
 ## Weapons
 
-Fifty-one kinds and one more, and no two weapons are alike. They stand round the courtyard, beside landmarks and all over the field of swords. Each has its own string, its own tempo and its own five R moves (R with A, D, W, S, or nothing held). There are dregs of something old left in most of them, which only stir in an R move. They are never more than a small thing.
+More than eighty kinds and one more, and no two weapons are alike. Every slash takes the same time and so does every R move, whatever the weapon; what differs is how it moves. They stand round the courtyard, beside landmarks and all over the field of swords. Each has its own four slashes and its own five R moves (R with A, D, W, S, or nothing held). There are dregs of something old left in most of them, which only stir in an R move. They are never more than a small thing.
 
 | | how it fights | what is left in it |
 |---|---|---|
@@ -178,6 +205,9 @@ Run `./stamp.sh`. It gives all the game's files one version, so that a browser n
 - `SIZE` in `src/golem.js`: how big golems are.
 - `KINDS` in `src/golem.js`: the four builds, their shapes and which attacks they use. `G.split` in `src/main.js`: how each comes apart.
 - `src/colossus.js`: the colossus. `LANDS` and `TEAL` are when its blows land; `mark(...)` sets how much each weak place can take.
+- `src/lands/`: one file for each land. `src/regions.js` is what they are built with, `src/folk/` the people, `src/ways.js` updrafts, bouncing and ropes.
+- `src/beasts/`: the creatures. `src/gear/`: what he can wear. `src/moves/`: every weapon's own moves, drawn key by key; `src/keys.js` turns them into motion.
+- `src/rift.js`: the Seam, and the crack it leaves.
 - `score` in `src/fx.js`: the music. `DAY` in `src/world.js`: the colours of the day. `tides` in `src/main.js`: when more golems come.
 - `LOSSES` and `Golem.lose` in `src/golem.js`: when golems lose parts, and which.
 - `Hero.hang` in `src/hero.js`: how the greatsword droops and drags. `scar` and `groove` in `src/fx.js`: the marks it leaves.

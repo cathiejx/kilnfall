@@ -1,14 +1,15 @@
 import * as T from 'three';
 import { V, C, mat, mesh, facet, veil, closed, clamp, lerp, smooth, rnd } from './util.js';
-import { RADIUS, POND, SITES, height, solids } from './land.js';
+import { RADIUS, POND, SITES, LANDS, OUTER, share, height, solids } from './land.js';
+import { raise } from './regions.js';
 import { places, pots, lamps, horizon } from './places.js';
 import { Cleaver, props, RAW } from './cleave.js';
 export const uniforms = { time: { value: 0 }, hero: { value: V() }, sunV: { value: V(0, 0, 1) }, sunC: { value: new T.Color() }, air: { value: 0 }, lens: { value: new T.Vector2(1, 1) }, haze: { value: new T.Color() }, low: { value: new T.Color() }, mid: { value: new T.Color() }, high: { value: new T.Color() }, to: { value: V(0, 1, 0) },
-  night: { value: 0 }, lit: { value: new T.Color() }, dim: { value: new T.Color() }, from: { value: V(0, 1, 0) }, land: { value: null }, mown: { value: null }, thrown: { value: null }, thrownM: { value: new T.Matrix4() } };
+  night: { value: 0 }, dye: { value: null }, turf: { value: null }, lit: { value: new T.Color() }, dim: { value: new T.Color() }, from: { value: V(0, 1, 0) }, land: { value: null }, mown: { value: null }, thrown: { value: null }, thrownM: { value: new T.Matrix4() } };
 /* The ground as the shaders know it. `land` holds, for every corner of the fine part of the ground: how high, how grassy (0 is the edge of a meadow), how trodden, and how much a kiln or lamp shines on it at night.
    `thrown` is the shadow of everything that stands still, over the whole basin, drawn once and kept: the live shadows only reach 19 m, and beyond that things used to float. */
-const CELLS = 201, STEP = 120 / 100.8, REACH = STEP * CELLS / 2, MOWN = 480;
-const GROUND = `uniform sampler2D land,thrown,mown;uniform mat4 thrownM;uniform float time,night;
+const HALF = 250, CELLS = HALF * 2 + 1, STEP = 1.2, REACH = STEP * CELLS / 2, MOWN = 480;
+const GROUND = `uniform sampler2D land,thrown,mown,dye,turf;uniform mat4 thrownM;uniform float time,night;
   vec4 lie(vec2 p){return texture2D(land,p/${(REACH * 2).toFixed(4)}+.5);}
   float rough(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(12.7,31.1)),dot(i+vec2(1.,0.),vec2(12.7,31.1)),dot(i+vec2(0.,1.),vec2(12.7,31.1)),dot(i+1.,vec2(12.7,31.1))))*4375.85);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
   float cloud(vec2 p){return sin(p.x*.041+time*.045+sin(p.y*.037)*1.5)*sin(p.y*.053-time*.021+sin(p.x*.031+2.)*1.6);}
@@ -54,36 +55,43 @@ export function build(scene) {
   Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 80 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .05;
   scene.add(sun, sun.target);
 
-  const g = new T.PlaneGeometry(2, 2, 224, 224).rotateX(-Math.PI / 2), p = g.attributes.position, span = u => { const a = Math.abs(u); return Math.sign(u) * (a < .9 ? a / .9 * 120 : 120 + (a - .9) * 700); }; for (let i = 0; i < p.count; i++) { p.setX(i, span(p.getX(i))); p.setZ(i, span(p.getZ(i))); } // fine where he walks, coarse beyond
-  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
-  g.computeVertexNormals(); const q = g.attributes.position, c = new T.Color(), ways = [POND, ...Object.values(SITES)].map(s => [s.x, s.z]);
+  /* The ground is laid in tiles. Near him they are fine, farther off coarse, and beyond the haze they are not drawn at all. */
+  const lie = new Float32Array(CELLS * CELLS); for (let j = 0, i = 0; j < CELLS; j++) for (let k = 0; k < CELLS; k++, i++) lie[i] = height((k - HALF) * STEP, (j - HALF) * STEP);
+  const c = new T.Color(), ways = [POND, ...Object.values(SITES)].map(s => [s.x, s.z]), TILE = 25, up = (k, j) => { const g = (a, b) => lie[clamp(b, 0, CELLS - 1) * CELLS + clamp(a, 0, CELLS - 1)]; return V(g(k - 1, j) - g(k + 1, j), 2 * STEP, g(k, j - 1) - g(k, j + 1)).normalize(); };
+  const slab = (K, J, m) => { const n = TILE / m, P = [], N = [], I = [], at = (a, b, drop) => { const k = K + a * m, j = J + b * m, u = up(k, j); P.push((k - HALF) * STEP, lie[j * CELLS + k] - drop, (j - HALF) * STEP); N.push(u.x, u.y, u.z); }; for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) at(a, b, 0); for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const i = b * (n + 1) + a; I.push(i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2); }
+    const rim = []; for (let a = 0; a < n; a++) rim.push([a, 0]); for (let b = 0; b < n; b++) rim.push([n, b]); for (let a = n; a > 0; a--) rim.push([a, n]); for (let b = n; b > 0; b--) rim.push([0, b]); const base = P.length / 3; rim.forEach(([a, b]) => at(a, b, 1.6)); rim.forEach(([a, b], q) => { const [c2, d2] = rim[(q + 1) % rim.length], x = b * (n + 1) + a, y = d2 * (n + 1) + c2, z = base + q, w = base + (q + 1) % rim.length; I.push(x, y, z, y, w, z); }); // a skirt, so that no light shows between fine and coarse
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; };
   /** Meadows grow in the hollows, and round the pond. Above 0 is grass; the shaders roughen the edge. */
-  const lush = (x, z, y) => { const r = Math.hypot(x, z), d = Math.hypot(x - POND.x, z - POND.z), w = Math.max((-.62 - y) / .9, d < POND.r + 5 ? (POND.r + 3.2 - d) / 3 : -1); return Math.min(clamp(w, -1, 1), (r - 7.6) / 3, (RADIUS + 2 - r) / 6); };
+  const lush = (x, z, y) => { const r = Math.hypot(x, z), d = Math.hypot(x - POND.x, z - POND.z), w = Math.max((-.62 - y) / .9, d < POND.r + 5 ? (POND.r + 3.2 - d) / 3 : -1); return Math.min(clamp(w, -1, 1), (r - 7.6) / 3, (RADIUS + 2 - r) / 6); }, landed = (x, z) => { for (const l of LANDS) { const k = share(l, x, z); if (k) return [l, k]; } };
   const path = (x, z) => { let near = 9; for (const [a, b] of ways) { const l = a * a + b * b, t = clamp((x * a + z * b) / l, 0, .88), bend = Math.sin(t * 9) * 2.4; near = Math.min(near, Math.hypot(x - a * t + b / Math.sqrt(l) * bend, z - b * t - a / Math.sqrt(l) * bend)); } return clamp((2.5 - near) / 2.5); };
-  const half = T.DataUtils.toHalfFloat, sheet = new Uint16Array(CELLS * CELLS * 4), green = new Float32Array(CELLS * CELLS), land = new T.DataTexture(sheet, CELLS, CELLS, T.RGBAFormat, T.HalfFloatType); land.minFilter = land.magFilter = T.LinearFilter; uniforms.land.value = land;
-  for (let j = 0, i = 0; j < CELLS; j++) for (let k = 0; k < CELLS; k++, i++) { const x = (k - 100) * STEP, z = (j - 100) * STEP, y = height(x, z), w = path(x, z); green[i] = Math.min(lush(x, z, y) - w * 1.1, (Math.hypot(x - POND.x, z - POND.z) - POND.r - .2) / 1.5); sheet.set([half(y), half(green[i]), half(w)], i * 4); }
-  const mown = new T.DataTexture(new Uint8Array(MOWN * MOWN), MOWN, MOWN, T.RedFormat); mown.minFilter = mown.magFilter = T.LinearFilter; mown.needsUpdate = true; uniforms.mown.value = mown;
+  const half = T.DataUtils.toHalfFloat, sheet = new Uint16Array(CELLS * CELLS * 4), green = new Float32Array(CELLS * CELLS), dyed = new Uint8Array(CELLS * CELLS * 4), turfed = new Uint8Array(CELLS * CELLS * 4), land = new T.DataTexture(sheet, CELLS, CELLS, T.RGBAFormat, T.HalfFloatType); land.minFilter = land.magFilter = T.LinearFilter; uniforms.land.value = land;
+  for (let j = 0, i = 0; j < CELLS; j++) for (let k = 0; k < CELLS; k++, i++) { const x = (k - HALF) * STEP, z = (j - HALF) * STEP, y = lie[i], out = x * x + z * z > 15000, w = out ? 0 : path(x, z); green[i] = out ? -1 : Math.min(lush(x, z, y) - w * 1.1, (Math.hypot(x - POND.x, z - POND.z) - POND.r - .2) / 1.5); let trod = w; const at = out && landed(x, z);
+    if (at) { const [l, s] = at, dx = x - l.x, dz = z - l.z, slope = Math.abs(lie[i] - (lie[i - 1] ?? y)) + Math.abs(lie[i] - (lie[i - CELLS] ?? y)), p = l.paint(dx, dz, y - l.y, slope); dyed.set([p[0] * 255, p[1] * 255, p[2] * 255, s * 255], i * 4); const u = l.grass || [.1, .32, .2]; turfed.set([u[0] * 255, u[1] * 255, u[2] * 255, 255 * s], i * 4); green[i] = lerp(-1, l.lush ? l.lush(dx, dz, y - l.y) : -1, s); trod = (l.trod ? l.trod(dx, dz) : 0) * s; }
+    sheet.set([half(y), half(green[i]), half(trod)], i * 4); }
+  for (const [n, a] of [['dye', dyed], ['turf', turfed]]) { const t = new T.DataTexture(a, CELLS, CELLS); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; uniforms[n].value = t; }
+  const mown = new T.DataTexture(new Uint8Array(MOWN * MOWN), MOWN, MOWN, T.RedFormat); mown.minFilter = mown.magFilter = T.LinearFilter; mown.wrapS = mown.wrapT = T.RepeatWrapping; mown.needsUpdate = true; uniforms.mown.value = mown;
   const sand = mat(0xffffff);
   sand.onBeforeCompile = s => { Object.assign(s.uniforms, uniforms); s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
     s.fragmentShader = 'varying vec3 vW;\n' + GROUND + farther(s.fragmentShader).replace('void main() {', FAR + '\nvoid main() {').replace('#include <color_fragment>', `
       vec2 p=vW.xz;vec4 L=lie(p);float far=length(vViewPosition),r=length(p),n1=rough(p*.16),n2=rough(p*.7+9.),n3=rough(p*2.6+31.),nn=n1*.5+n2*.35+n3*.15-.5,wide=fwidth(p.x)+fwidth(p.y);
-      float m=L.y+nn*.75,w=.03+wide*.12,meadow=smoothstep(-w,w,m),fringe=smoothstep(-.17-w,-.17+w,m),trod=smoothstep(.3-w,.3+w,L.z+nn*.55),out_=smoothstep(${RADIUS - 5}.,${RADIUS + 5}.,r+nn*8.),deep=smoothstep(${RADIUS + 2}.,${RADIUS + 24}.,r+nn*14.);
+      float m=L.y+nn*.75,w=.03+wide*.12,meadow=smoothstep(-w,w,m),fringe=smoothstep(-.17-w,-.17+w,m),trod=smoothstep(.3-w,.3+w,L.z+nn*.55),out_=smoothstep(${RADIUS - 5}.,${RADIUS + 5}.,r+nn*8.),deep=smoothstep(${OUTER - 16}.,${OUTER + 8}.,r+nn*14.);vec4 D=texture2D(dye,p/${(REACH * 2).toFixed(4)}+.5);vec3 U=texture2D(turf,p/${(REACH * 2).toFixed(4)}+.5).rgb;float own=smoothstep(.35-w,.35+w,D.a+nn*.5);
       /* sand in two tones that lie in drifts, combed by the wind */
       vec3 S=vec3(.86,.45,.255);float drift=rough(p*.055+3.)*.7+n1*.3;S=mix(S,vec3(.93,.56,.33),smoothstep(.5-w*.6,.5+w*.6,drift));S=mix(S,vec3(.76,.36,.2),smoothstep(.31+w*.6,.31-w*.6,drift)*.75);
       float pat=sin(p.x*.17+1.)*sin(p.y*.14+sin(p.x*.09)*2.),rp=sin(p.y*4.2+p.x*1.7+sin(p.x*.9+p.y*.3)*1.3+sin(p.y*.4)*2.);S*=1.+.1*step(.72,rp)*step(.12,pat)*(1.-smoothstep(12.,24.,far));
       S=mix(S,vec3(.6,.245,.15),trod*.62);
-      S=mix(S,vec3(.6,.2,.16),out_);S=mix(S,vec3(.3,.12,.2),deep*.8);
+      S=mix(S,vec3(.72,.3,.2),out_*.7);S=mix(S,D.rgb*(.9+.2*smoothstep(.5-w*.6,.5+w*.6,drift)-.12*smoothstep(.31+w*.6,.31-w*.6,drift)),own);S=mix(S,S*vec3(.72,.62,.6),trod*own*.8);S=mix(S,vec3(.3,.12,.2),deep*.8);
       /* grass: a dry fringe, then green, darker where it lies thick, and the wind runs over it in light */
-      S=mix(S,vec3(.56,.36,.13),fringe*(1.-out_));vec3 G=mix(vec3(.075,.3,.21),vec3(.05,.235,.2),smoothstep(.45-w,.45+w,m+n2*.2));G=mix(G,vec3(.12,.4,.25),smoothstep(.56-w,.56+w,n1*.6+n2*.4)*.7);G+=vec3(.05,.1,.04)*gust(p);S=mix(S,G,meadow);
+      S=mix(S,vec3(.56,.36,.13),fringe*(1.-out_)*(1.-own));S=mix(S,U*vec3(1.5,1.1,.7),fringe*own);vec3 G=mix(vec3(.075,.3,.21),vec3(.05,.235,.2),smoothstep(.45-w,.45+w,m+n2*.2));G=mix(G,vec3(.12,.4,.25),smoothstep(.56-w,.56+w,n1*.6+n2*.4)*.7);G=mix(G,U*(.85+.5*smoothstep(.5,.6,n1*.6+n2*.4)),own);G+=vec3(.05,.1,.04)*gust(p);S=mix(S,G,meadow);
       diffuseColor.rgb=S;float cl=cloud(p);diffuseColor.rgb*=1.-(.15*smoothstep(.33,.36,cl)+.07*smoothstep(.26,.29,cl))*(1.-night);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.9,.72,.2)*(floor(L.w*6.+nn*1.2+.5)/6.)*night*step(.04,L.w)*(.93+.07*sin(time*7.)*sin(time*4.3));'); };
-  const ground = new T.Mesh(g, sand); ground.receiveShadow = true; scene.add(ground);
+  const tiles = []; for (let J = 0; J < CELLS - 1; J += TILE) for (let K = 0; K < CELLS - 1; K += TILE) { const x = (K + TILE / 2 - HALF) * STEP, z = (J + TILE / 2 - HALF) * STEP; if (Math.hypot(x, z) > OUTER + 40) continue; const o = new T.Mesh(slab(K, J, 5), sand); o.receiveShadow = true; scene.add(o); tiles.push({ x, z, K, J, o, coarse: o.geometry, fine: null }); }
+  const lay = p => { let made = 0; for (const t of tiles) { const d = Math.hypot(t.x - p.x, t.z - p.z), near = d < (t.o.geometry === t.coarse ? 62 : 72); t.o.visible = d < 215; if (near && !t.fine && made++ < 2) t.fine = slab(t.K, t.J, 1); t.o.geometry = near && t.fine ? t.fine : t.coarse; } }; for (let i = 0; i < 40; i++) lay({ x: 0, z: 0 });
 
   const brick = veil(mat(0xb04a4a), 1), pale = veil(mat(0xe9c7a0), 1);
   const home = kiln(scene, 0, -9, 1.25, pale);
-  [[-34, -30], [28, -34], [30, 24], [-42, 20], [6, 46], [-14, -84], [74, -14], [-92, -50], [62, 88], [-74, 74], [128, -56], [-134, 10], [-60, 122], [118, 60]].forEach(([x, z], i) => kiln(scene, x, z, .8 + (i % 3) * .3, brick));
+  [[-34, -30], [28, -34], [30, 24], [-42, 20], [6, 46], [-14, -84], [74, -14], [-92, -50], [62, 88], [-74, 74]].forEach(([x, z], i) => kiln(scene, x, z, .8 + (i % 3) * .3, brick));
 
-  const alive = places(scene, uniforms), walkers = horizon(scene, uniforms), taken = (x, z, m) => Math.hypot(x, z) < 6.5 || Math.hypot(x - POND.x, z - POND.z) < POND.r - .4 || solids.some(s => Math.hypot(x - s.x, z - s.z) < s.r + m);
+  const lands = raise(scene, uniforms, { kiln: (g, x, z, s) => kiln(g, x, z, s, brick) }), alive = places(scene, uniforms), walkers = horizon(scene, uniforms), taken = (x, z, m) => Math.hypot(x, z) < 6.5 || Math.hypot(x - POND.x, z - POND.z) < POND.r - .4 || solids.some(s => Math.hypot(x - s.x, z - s.z) < s.r + m);
 
   // glaze-reeds: they sway, and lean away from whoever walks through
   const blade = new T.ConeGeometry(.055, 1, 3, 3).translate(0, .5, 0), rm = mat(0x2f8f8c);
@@ -123,17 +131,17 @@ export function build(scene) {
   /* What stands still in the basin, and whether any of it has been cut down or has come back since the last look. */
   const still = []; scene.traverse(o => { if (o.isMesh && o.castShadow && o !== reeds) { o.layers.enable(3); still.push(o); } }); const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   const eyeT = new T.OrthographicCamera(-122, 122, 122, -122, 1, 320), flat = new T.MeshBasicMaterial({ side: T.DoubleSide, fog: false }), rt = new T.WebGLRenderTarget(2048, 2048, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(2048, 2048) }); eyeT.layers.set(3); uniforms.thrown.value = rt.depthTexture;
-  let was = '', next = 0, stale = true, sums = 0; const bias = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
+  const core = V(); let was = '', next = 0, stale = true, sums = 0; const bias = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
   const watch = now => { if (now < next && next - now < 2) return; next = now + 1; let h = 7; for (let i = 0; i < still.length; i++) if (shown(still[i])) h = (h * 31 + i) | 0; if (h !== sums) { sums = h; stale = true; glow(); } };
   const glow = () => { const on = [...mouths, ...lamps].filter(shown).map(m => { const p = m.getWorldPosition(V()); return [p.x, p.z, mouths.includes(m) ? 9 : 5.5, p.y - height(p.x, p.z)]; }).filter(p => p[3] < 9); const S = new Float32Array(CELLS * CELLS);
-    for (const [x, z, r] of on) for (let j = Math.max(0, Math.floor((z - r) / STEP + 100)); j <= Math.min(CELLS - 1, (z + r) / STEP + 101); j++) for (let k = Math.max(0, Math.floor((x - r) / STEP + 100)); k <= Math.min(CELLS - 1, (x + r) / STEP + 101); k++) { const d = Math.hypot((k - 100) * STEP - x, (j - 100) * STEP - z); S[j * CELLS + k] = Math.max(S[j * CELLS + k], clamp(1 - d / r)); }
+    for (const [x, z, r] of on) for (let j = Math.max(0, Math.floor((z - r) / STEP + HALF)); j <= Math.min(CELLS - 1, (z + r) / STEP + HALF + 1); j++) for (let k = Math.max(0, Math.floor((x - r) / STEP + HALF)); k <= Math.min(CELLS - 1, (x + r) / STEP + HALF + 1); k++) { const d = Math.hypot((k - HALF) * STEP - x, (j - HALF) * STEP - z); S[j * CELLS + k] = Math.max(S[j * CELLS + k], clamp(1 - d / r)); }
     for (let i = 0; i < S.length; i++) sheet[i * 4 + 3] = half(S[i]); land.needsUpdate = true; };
   watch(0);
   sky.onBeforeRender = (R, _, cam) => { if (cam === eyeT) return; uniforms.sunV.value.copy(uniforms.to.value).transformDirection(cam.matrixWorldInverse); uniforms.lens.value.set(1 / cam.projectionMatrix.elements[0], 1 / cam.projectionMatrix.elements[5]);
-    const dir = uniforms.from.value === null ? '' : uniforms.from.value.x < 0 ? 'e' : 'w'; if (dir === was && !stale) return; was = dir; stale = false;
-    eyeT.position.copy(uniforms.from.value).multiplyScalar(160); eyeT.lookAt(0, 0, 0); eyeT.updateMatrixWorld(); uniforms.thrownM.value.multiplyMatrices(bias, eyeT.projectionMatrix).multiply(eyeT.matrixWorldInverse);
+    const dir = uniforms.from.value === null ? '' : uniforms.from.value.x < 0 ? 'e' : 'w'; const hp = uniforms.hero.value, moved = Math.hypot(hp.x - core.x, hp.z - core.z) > 34; if (dir === was && !stale && !moved) return; was = dir; stale = false; if (moved) core.set(Math.round(hp.x / 20) * 20, 0, Math.round(hp.z / 20) * 20);
+    eyeT.position.copy(uniforms.from.value).multiplyScalar(160).add(core); eyeT.lookAt(core); eyeT.updateMatrixWorld(); uniforms.thrownM.value.multiplyMatrices(bias, eyeT.projectionMatrix).multiply(eyeT.matrixWorldInverse);
     const rtWas = R.getRenderTarget(), auto = R.shadowMap.autoUpdate, over = scene.overrideMaterial; R.shadowMap.autoUpdate = false; scene.overrideMaterial = flat; R.setRenderTarget(rt); R.clear(); R.render(scene, eyeT); scene.overrideMaterial = over; R.shadowMap.autoUpdate = auto; R.setRenderTarget(rtWas); };
-  return Object.assign(self, { light, sky, sun, home, alive: t => { alive(t); walkers(t); grow(t); watch(t); }, pots, mow, cleaver: new Cleaver(scene) });
+  return Object.assign(self, { light, sky, sun, home, alive: t => { alive(t); walkers(t, uniforms.hero.value); lands(t, uniforms.hero.value); lay(uniforms.hero.value); grow(t); watch(t); }, pots, mow, cleaver: new Cleaver(scene) });
 }
 
 /** The meadows. A square of tufts goes with the camera, always ahead of it; each tuft finds its own place on the ground, so the whole basin is grown over at the price of one patch. They leave no ink. */
@@ -144,19 +152,19 @@ function grass(scene, green, mown) {
       s.vertexShader = `attribute vec4 seed;uniform vec3 hero;varying vec3 vW,vTint;varying float vGlow;\n` + GROUND + s.vertexShader.replace('#include <begin_vertex>', `
         vec2 ahead=-vec2(viewMatrix[0][2],viewMatrix[2][2]);ahead/=max(length(ahead),.2);vec2 mid=cameraPosition.xz+ahead*${(SPAN * .42).toFixed(1)},at=mid+mod(seed.xy*${SPAN}.-mid+${SPAN / 2}.,${SPAN}.)-${SPAN / 2}.;
         vec4 L=lie(at);float n1=rough(at*.16),n2=rough(at*.7+9.),n3=rough(at*2.6+31.),m=L.y+(n1*.5+n2*.35+n3*.15-.5)*.75,d=length(at-mid)/${SPAN / 2}.,near=length(at-cameraPosition.xz);
-        float mow=texture2D(mown,at/240.+.5).x,k=${extra ? 'smoothstep(.12,.3,m)*step(.5,rough(at*.09+70.))' : 'smoothstep(-.26,.3,m-seed.z*.22)'}*(1.-smoothstep(.8,1.,d))*smoothstep(1.6,3.4,near)*step(abs(at.x),118.)*step(abs(at.y),118.);
+        float mow=texture2D(mown,at/240.+.5).x,k=${extra ? 'smoothstep(.12,.3,m)*step(.5,rough(at*.09+70.))' : 'smoothstep(-.26,.3,m-seed.z*.22)'}*(1.-smoothstep(.8,1.,d))*smoothstep(1.6,3.4,near)*step(length(at),283.);
         float tall=${extra ? '(.34+seed.w*.2)' : '(.2+seed.w*.24+n1*.16)'}*k*(1.-mow*.8)*mix(1.,${extra ? '.7' : '.35'},smoothstep(10.,32.,near)),ang=seed.z*6.283,fat=(${extra ? '.038' : '.075'}+near*.0055)*step(.02,k);vec3 q=position;q.xz=mat2(cos(ang),sin(ang),-sin(ang),cos(ang))*q.xz;
         float h=max(q.y,0.);vec3 transformed=vec3(at.x,L.x-.03,at.y);transformed.xz+=q.xz*${extra ? 'fat' : 'mix(fat,tall*.42,step(.1,q.y))'};transformed.y+=q.y*tall*1.15;${extra ? 'if(q.y>.95){vec3 up=normalize(cameraPosition-transformed);vec3 rt=normalize(vec3(up.z,0.,-up.x));transformed+=(rt*position.x+cross(up,rt)*position.z)*fat-vec3(q.x,0.,q.z)*fat;}' : ''}
         float g=gust(at);vec2 a=at-hero.xz;float l=length(a);transformed.xz+=h*h*tall*(-vec2(.75,.28)*g+vec2(sin(time*2.1+at.x*.7),cos(time*1.7+at.y*.7))*.13);float push=smoothstep(1.3,.3,l)*step(abs(hero.y-L.x),.8)*h;transformed.xz+=a/max(l,.1)*push*.34;transformed.y-=push*tall*.6;
         vW=vec3(at.x,L.x,at.y);vGlow=L.w;
-        vec3 G=mix(vec3(.075,.3,.21),vec3(.05,.235,.2),smoothstep(.4,.5,m+n2*.2));G=mix(G,vec3(.12,.4,.25),smoothstep(.52,.6,n1*.6+n2*.4)*.7);G=mix(vec3(.5,.33,.12),G,smoothstep(-.08,.08,m));
+        vec3 G=mix(vec3(.075,.3,.21),vec3(.05,.235,.2),smoothstep(.4,.5,m+n2*.2));G=mix(G,vec3(.12,.4,.25),smoothstep(.52,.6,n1*.6+n2*.4)*.7);vec4 U=texture2D(turf,at/${(REACH * 2).toFixed(4)}+.5);float own=smoothstep(.3,.5,U.a);G=mix(G,U.rgb*(.8+.5*n1),own);G=mix(mix(vec3(.5,.33,.12),U.rgb*vec3(1.6,1.2,.7),own),G,smoothstep(-.08,.08,m));
         vTint=${extra ? 'q.y>.75?(seed.w>.6?vec3(.95,.62,.2):seed.w>.25?vec3(.93,.36,.3):vec3(.96,.8,.62)):G*1.1' : 'G+vec3(.05,.1,.04)*g+h*mix(1.,.06,smoothstep(4.,17.,near))*(vec3(.04,.11,.045)+vec3(.09,.12,.03)*g+seed.w*vec3(.04,.03,0.))'};vTint*=1.-.2*smoothstep(.3,.36,cloud(at))*(1.-night);`);
       s.fragmentShader = `varying vec3 vW,vTint;varying float vGlow;\n` + GROUND + farther(s.fragmentShader).replace('void main() {', FAR + '\nvoid main() {').replace('#include <color_fragment>', 'diffuseColor.rgb=vTint;').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.9,.72,.2)*vGlow*night;'); };
     const o = new T.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.renderOrder = 1; scene.add(o); return o; };
   make(N, blade); const y = 1; make(F, [-.14, 0, 0, .14, 0, 0, 0, .9, 0, -.9, y, -.9, .9, y, -.9, .9, y, .9, -.9, y, -.9, .9, y, .9, -.9, y, .9], true);
   const M = mown.image.data, cuts = new Map(); let said = 0, at = 0;
   return { mow(now, near, test, cut) { const G = 240 / MOWN, i0 = Math.round((near.x + 120) / G), j0 = Math.round((near.z + 120) / G); let some = 0, bits = now - said > .1 || now < said ? 6 : 0;
-      for (let j = Math.max(0, j0 - 11); j < Math.min(MOWN, j0 + 12); j++) for (let i = Math.max(0, i0 - 11); i < Math.min(MOWN, i0 + 12); i++) { const n = j * MOWN + i; if (cuts.has(n)) continue; const x = (i + .5) * G - 120, z = (j + .5) * G - 120; if (!test(x, z)) continue; const a = Math.round(x / STEP) + 100, b = Math.round(z / STEP) + 100; if (!(green[b * CELLS + a] > .02)) continue; cuts.set(n, now); M[n] = 255; some++; if (bits && some % 4 === 1) { bits--; cut.push(V(x, height(x, z) + .3, z)); said = now; } }
+      for (let j = j0 - 11; j < j0 + 12; j++) for (let i = i0 - 11; i < i0 + 12; i++) { const n = ((j % MOWN) + MOWN) % MOWN * MOWN + ((i % MOWN) + MOWN) % MOWN; if (cuts.has(n)) continue; const x = (i + .5) * G - 120, z = (j + .5) * G - 120; if (!test(x, z)) continue; const a = Math.round(x / STEP) + HALF, b = Math.round(z / STEP) + HALF; if (!(green[b * CELLS + a] > .02)) continue; cuts.set(n, now); M[n] = 255; some++; if (bits && some % 4 === 1) { bits--; cut.push(V(x, height(x, z) + .3, z)); said = now; } }
       if (some) mown.needsUpdate = true; },
     grow(now) { if (!cuts.size || now < at && at - now < 2) return; at = now + .4; let some = false; for (const [n, t] of cuts) { const k = clamp((now - t - 14) / 7); if (k <= 0 && now >= t) continue; M[n] = 255 * (1 - k); some = true; if (k === 1 || now < t) { M[n] = 0; cuts.delete(n); } } if (some) mown.needsUpdate = true; },
     /** A soft warm round of light about every fire and lamp, once it is dark. */
