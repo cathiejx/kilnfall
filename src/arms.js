@@ -108,7 +108,7 @@ const list = {
     moves: [chain(reap(1, -.3, { dmg: 3 }), chop({ teeth: 2 })), chain(reap(-1, -.3, { dmg: 3 }), chop({ teeth: 2 })), wheelover(3, { teeth: 3 }), rise(10, { dmg: 4 }), leap(2, 3, 3, { teeth: 5 })] },
   comet: { len: 2.4, slow: 1.12, heavy: 1.04, dmg: 1.15, push: 1.1, gait: 1, dreg: 'star', string: [cut(1, -.35), cut(-1, -.35), cut(1, .6), OVER],
     moves: [whirl(1, 1, -.35), whirl(-1, 1, -.35), dash(1, 7, { dmg: 5 }), helix(11), leap(4.4, 5, 4.2, { ring: 1 })] }, // it fell
-  twinblade: { len: 1.9, slow: .8, heavy: .92, dmg: .78, push: .8, gait: 1.08, dreg: 'spark', string: [ROUND, cut(-1, -.5), { ...ROUND, cut: { ...ROUND.cut, tilt: -.6 } }, cut(-1, .4), { ...ROUND, ...END }],
+  twinblade: { both: 1, len: 1.9, slow: .8, heavy: .92, dmg: .78, push: .8, gait: 1.08, dreg: 'spark', string: [ROUND, cut(-1, -.5), { ...ROUND, cut: { ...ROUND.cut, tilt: -.6 } }, cut(-1, .4), { ...ROUND, ...END }],
     moves: [whirl(1, 3, -.3, { dmg: 2.2 }), whirl(-1, 3, .2, { dmg: 2.2 }), wheelover(5, {}, .55), helix(10, 3), chain(helix(7, 2, { dmg: 2.4 }), whirl(1, 2, 0, { dmg: 2.4 }))] }, // a blade at either end
   mace: { len: 1.85, slow: 1.08, heavy: 1.02, dmg: 1.3, push: 1.6, gait: .98, crush: 1, string: [cut(1, -.6), cut(-1, -.2), cut(1, -1, { thud: 1 }), { ...cut(-1, .3, END) }],
     moves: [chain(reap(1, -.2, { dmg: 3 }), rise(0, { dmg: 4 })), chain(reap(-1, -.2, { dmg: 3 }), rise(0, { dmg: 4 })), chain(chop({ dmg: 3.4 }), whirl(1)), rise(9, { dmg: 4.4 }), wheelover(3, {}, .8)] },
