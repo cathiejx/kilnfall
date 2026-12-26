@@ -93,6 +93,8 @@ export class Husk {
     else if (!open && (this.busy ? this.t < BLOWS[st].land[0] / this.tempo * .45 : true) && (this.chief || this.K.tough ? dmg > 3 : this.fed < 4)) this.go('flinch'), this.sting = (this.sting || 0) + 1; // past the middle of its wind-up nothing puts it off, and it will not be hit for ever
     return true;
   }
+  /** A boot in the chest: a guard or a shield is no help against that, but neither is it much of a wound. */
+  kicked(h, g) { if (this.state === 'asleep' || this.state === 'waking') { this.wake(g); return; } const d = this.pos.clone().sub(h.pos).setY(0).normalize(), shut = this.state === 'guard' || (this.shield > 0 && this.state !== 'mace' && Math.abs(angDiff(this.face, Math.atan2(-d.x, -d.z))) < 1.25), hard = this.chief || this.K.tough; this.calm = 0; this.jolt = 1; this.push.copy(d).multiplyScalar(hard ? 4 : 9); this.wary = 1.5; if (shut) { this.crack(g); return; } this.post += 2.2; if (this.post >= this.postMax) this.crack(g); else if (!hard || !this.busy) this.go('flinch'); }
   crack(g) { this.post = 0; this.go('stagger'); g.sound('crack'); }
   parried(g) { MIND.parry = Math.min(5, MIND.parry + 1); this.post += this.chief ? 3.2 : 3; this.calm = 0; this.jolt = 1; const b = BLOWS[this.state]; if (this.post >= this.postMax) this.crack(g); else if (!b || this.n >= b.land.length - 1) { this.go('recoil'); this.cool = rnd(.4, 1); } }
   die(g) { this.g.updateMatrixWorld(true); this.iron.emissiveIntensity = 0; this.go('dead'); g.split(this); this.scene.remove(this.g); this.pack.splice(this.pack.indexOf(this), 1); g.killed(this); }

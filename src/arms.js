@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { mat, mesh, weld } from './util.js';
+import { WEIRD } from './weird.js';
 
 /* The weapons. Any that stands in the ground can be pulled out, and the one he had is left in its place. Each has its own string of cuts, its own
    tempo, and its own five R moves. He is no wizard: but some of these are very old, and there are dregs left in them. A dreg is always small, and only
@@ -34,6 +35,15 @@ const back = (d, o = {}) => reap(d, -.15, { dmg: 3.8, lunge: [.26, .54, -3.4], .
 const helix = (high = 9, n = 2, o = {}) => rise(high, { dmg: 3, live: [.36, .9], dur: 1.45, cancel: 1, link: .92, ...o }, { from: -2.6, to: TAU * n + 1, tilt: -.2, a: .26, b: .96, spin: n });
 /** Over and over, like a wheel: n blows to the ground, the last the worst. */
 const wheelover = (n = 3, last = {}, k = .62) => chain(...Array.from({ length: n - 1 }, () => fast(chop({ dmg: 2.4, post: 2.4, slam: 1.3, stop: .04, lunge: [.3, .56, 1.8] }), k)), chop(last));
+
+/* TRICKS: the whole of him goes over, not only his arms. `trick` turns him about his belt while he is off the ground, `act` changes his pose. */
+const somer = (n = 1, far = 4, o = {}) => leap(1.7 + n * .5, far, 2.6, { trick: { x: n, a: .2, b: .64 }, ...o }), backflip = (o = {}) => ({ ...rise(0, { dmg: 3.6, live: [.3, .62], hop: 1.9, hopAt: .2, land: .72, lunge: [.2, .7, -2.2], trick: { x: -1, a: .2, b: .7 }, cancel: .9, dur: 1.25, ...o }) }), cartwheel = (d, o = {}) => reap(d, -.35, { dmg: 3.6, hop: 1, hopAt: .2, land: .68, lunge: [.2, .66, 4], live: [.32, .68], cancel: .84, trick: { z: -d, a: .2, b: .66 }, ...o });
+/** Laid out flat behind the point, turning like a screw. */
+const torpedo = (far = 8, o = {}) => ({ ...H, side: 0, link: 1, dmg: 1.6, post: 1.6, stop: .02, sends: 'on', live: [.36, .86], grind: .09, cancel: 1.04, dur: 1.4, hop: .75, hopAt: .24, land: .92, lunge: [.3, .86, far], trick: { lie: 1.35, a: .24, b: .92 }, act: (p, u) => { p[0] += Math.max(0, Math.min(1, (u - .2) / .45)) * TAU * 2; }, ...o, cut: { from: 4.55, to: 4.8, tilt: UPRIGHT, a: .3, b: .42 } });
+/** Sitting on it. */
+const astride = (far = 10, o = {}) => pierce(far, { ghost: 1, dmg: 4.4, hop: .55, hopAt: .28, land: .98, lunge: [.3, .95, far], live: [.4, .9], cancel: 1.05, dur: 1.4, link: 1, act: (p, u) => { const k = Math.min(1, Math.max(0, Math.sin(Math.min(1, u / .72) * Math.PI)) * 1.8); p[4] += .22 * k; p[1] += (.3 - p[1]) * k; p[2] += Math.sin(u * 19) * .1 * k; p[5] *= 1 - k * .6; }, ...o });
+/** It drags him about: he only hangs on to it. */
+const tug = m => ({ ...m, act: (p, u, t) => { const k = Math.max(0, 1 - u * 1.3); p[2] += Math.sin(t * 27) * .13 * k; p[6] += Math.sin(t * 19) * .25 * k; p[4] += Math.abs(Math.sin(t * 14)) * .09 * k; } }), RIFT = { heavy: 1, light: 0, rift: 1, side: 0, dmg: 9, post: 9, stop: .1, push: 6, live: [1.12, 1.26], cancel: 2.1, dur: 2.7, range: 3, arc: 1.4, lunge: [.9, 1.16, 1.1], sends: 'out', act: (p, u, t) => { const k = Math.min(1, t / .9) * (t < 1.08 ? 1 : 0); p[4] += .16 * k; p[1] -= .12 * k; }, cut: { from: -2.9, to: 2.35, tilt: -.3, a: 1.04, b: 1.34, sink: .16 } };
 
 /* len: from the grip to the point. slow, heavy: how much longer slashes and R moves take. gait: how fast he goes with it. crush: goes through a guard.
    dreg: what is left in it. moves: R with A, D, W, S and nothing held, in that order. */
@@ -107,12 +117,44 @@ const list = {
     moves: [chain(dash(1, 4), dash(-1, 4), dash(1, 4)), chain(dash(-1, 4), dash(1, 4), dash(-1, 4)), pierce(7, { dmg: 7, ghost: 1 }), rise(9, { ghost: 1 }), chain(...[1, 1, 1, 1, 1, 1, 1].map(() => poke(.5, .3, { dmg: 1.6 })), back(1, { dmg: 5 }))] }, // very small, and never where it was
   gate: { len: 2.1, slow: 1.45, heavy: 1.24, dmg: 1.8, push: 2.4, gait: .88, crush: 1, dreg: 'ward', string: [cut(1, -.2, {}, { from: -2.7, b: .74 }), cut(-1, -.2, {}, { from: 2.7, b: .74 }), OVER],
     moves: [reap(1, 0, { ward: 1, push: 20 }), reap(-1, 0, { ward: 1, push: 20 }), pierce(6, { ward: 1, push: 18, dmg: 5 }), rise(0, { ward: 1, dmg: 5 }), leap(2, 3, 4.4, { ward: 1 })] }, // a door. What it was the door of is gone
+  // THE STRANGE ONES: their shapes, and how they move, are in weird.js
+  whip: { len: 2.35, slow: .96, heavy: 1, dmg: .92, push: .8, gait: 1.04, dreg: 'pull', string: [cut(1, -.1), cut(-1, -.4), cut(1, .5), jab(), { ...ROUND, ...END }],
+    moves: [reap(1, -.05), reap(-1, -.05), pierce(1, { pull: 1, push: -6, dmg: 4 }), helix(10, 3), chain(backflip({ dmg: 3 }), whirl(1, 2, -.1, { dmg: 2.6 }))] },
+  flail: { len: 2.2, slow: 1.22, heavy: 1.1, dmg: 1.5, push: 1.9, gait: .97, crush: 1, string: [cut(1, -.3), ROUND, cut(-1, -.6), OVER],
+    moves: [whirl(1, 3, -.15, { dmg: 2.8, drift: 4 }), chain(whirl(-1, 1, .2, { dmg: 2.6 }), chop()), wheelover(4), helix(8), somer(2, 5)] },
+  scissors: { len: 2.35, slow: .98, heavy: 1, dmg: 1.1, push: .7, gait: 1.02, string: [jab({ arc: 1 }), cut(1, -.2), jab({ arc: 1 }), { ...cut(-1, -.2, END) }],
+    moves: [cartwheel(1), cartwheel(-1), chain(poke(1.4, .6, { dmg: 2.4 }), poke(1.4, .6, { dmg: 2.4 }), pierce(3, { dmg: 6 })), rise(8), chain(backflip({ dmg: 2.6 }), pierce(6))] },
+  fish: { len: 2.05, slow: .9, heavy: .95, dmg: .85, push: 2, gait: 1.05, dreg: 'tide', string: [cut(1, 0), cut(-1, 0), cut(1, -.1), cut(-1, -.1), { ...OVER, dmg: 3 }],
+    moves: [tug(chain(...[1, -1, 1, -1].map(d => fast(reap(d, 0, { dmg: 2, lunge: [.28, .54, 1] }), .5)), reap(1, 0, { push: 16 }))), tug(whirl(-1, 2, .1, { dmg: 2.6 })), tug(somer(1, 5)), tug(rise(10, { teeth: 2 })), chop({ teeth: 5, slam: 3 })] },
+  umbrella: { len: 2.1, slow: .88, heavy: .95, dmg: .82, push: 1.4, gait: 1.08, dreg: 'gust', string: [jab(), cut(1, -.3), jab(), { ...cut(-1, 0, END) }],
+    moves: [whirl(1, 2, 0, { open: 1, ward: 1, dmg: 2.4 }), backflip({ gust: 1, open: 1 }), pierce(6, { open: 1, ward: 1, push: 14 }), rise(15, { float: 2.2, gust: 1, dmg: 2.6 }), leap(4.6, 6, 3, { open: 1, gust: 1 })] },
+  fist: { len: 1.45, slow: .74, heavy: .9, dmg: .78, push: 3.2, gait: 1.08, string: [jab(), jab({}, { tilt: -.2 }), jab(), jab({}, { tilt: -.2 }), { ...jab(END), push: 14 }],
+    moves: [chain(dash(1, 4, { dmg: 1.6 }), pierce(.6, { push: 12, dmg: 5 })), chain(dash(-1, 4, { dmg: 1.6 }), pierce(.6, { push: 12, dmg: 5 })), pierce(1, { push: 24, dmg: 6.5 }), rise(12, { dmg: 5 }), chain(...[1, 1, 1, 1, 1, 1].map(() => poke(.4, .34, { dmg: 1.4 })), rise(0, { dmg: 5, sends: 'up' }))] },
+  snake: { len: 2.3, slow: .86, heavy: .94, dmg: .84, push: .5, gait: 1.06, dreg: 'thirst', string: [jab(), cut(1, .3), jab({}, { tilt: -.1 }), cut(-1, -.4), jab(END)],
+    moves: [tug(reap(1, .4)), tug(reap(-1, .4)), tug(chain(poke(2, .5), poke(2, .5), pierce(4))), helix(9, 2), whirl(1, 3, .1, { dmg: 2.2 })] },
+  eye: { len: 2.35, slow: 1, heavy: 1, dmg: .95, push: 1, gait: 1.02, dreg: 'glow', string: [cut(1, -.3), cut(-1, .3), jab(), OVER],
+    moves: [whirl(1, 1, .2), whirl(-1, 1, .2), chain(back(1, { dmg: 2.4 }), pierce(8)), rise(9, { float: 3 }), chop({ ring: 1, slam: 3.6 })] },
+  hand: { len: 2.35, slow: .96, heavy: 1, dmg: 1.05, push: .7, gait: 1.02, dreg: 'tick', string: [cut(1, -.2), cut(1, -.7), cut(1, -1.2), { ...ROUND, ...END }],
+    moves: [dash(1, 6, { rewind: 1, dmg: 5 }), dash(-1, 6, { rewind: 1, dmg: 5 }), pierce(9, { rewind: 1, dmg: 6 }), chain(rise(0, { dmg: 3 }), chop({ rewind: 1 })), whirl(1, 3, -.1, { rewind: 1, dmg: 2.6, drift: 6 })] },
+  broom: { len: 2.35, slow: .92, heavy: .96, dmg: .78, push: 1.8, gait: 1.1, dreg: 'gust', string: [cut(1, .25), cut(-1, .25), cut(1, .25), { ...ROUND, ...END }],
+    moves: [reap(1, .35, { gust: 1, push: 14 }), reap(-1, .35, { gust: 1, push: 14 }), astride(12), rise(13, { float: 3.4, gust: 1 }), chain(astride(6, { dmg: 3 }), somer(1, 4))] },
+  hive: { len: 1.95, slow: 1.04, heavy: 1, dmg: .9, push: .9, gait: 1, dreg: 'sting', string: [cut(1, -.4), cut(-1, -.4), OVER],
+    moves: [tug(whirl(1, 1)), tug(whirl(-1, 1)), tug(dash(1, 7)), tug(rise(9)), tug(chop({ slam: 3 }))] },
+  drill: { len: 2.4, slow: 1.12, heavy: 1.06, dmg: 1.1, push: .7, gait: .97, crush: 1, dreg: 'spark', string: [jab({ lunge: [.2, .44, 2.2] }), cut(1, -.4), jab({ lunge: [.2, .44, 2.2] }), OVER],
+    moves: [cartwheel(1), cartwheel(-1), torpedo(10), rise(11, { dmg: 1.6, grind: .07 }), chain(leap(3, 3, 3), torpedo(7))] },
+  sails: { len: 2.4, slow: .98, heavy: 1, dmg: .88, push: 1.3, gait: 1.06, dreg: 'gust', string: [ROUND, cut(-1, -.3), ROUND, { ...cut(-1, .5, END) }],
+    moves: [cartwheel(1, { gust: 1 }), cartwheel(-1, { gust: 1 }), torpedo(8, { gust: 1 }), helix(14, 4, { float: 2.4, dmg: 2.4 }), chain(whirl(1, 2, 0, { dmg: 2.2, gust: 1 }), whirl(-1, 2, .2, { dmg: 2.2, gust: 1 }))] },
+  fork: { len: 2.25, slow: 1.02, heavy: 1.02, dmg: 1, push: 1, gait: 1, dreg: 'toll', string: [cut(1, -.3), cut(-1, -.3), jab(), OVER],
+    moves: [reap(1, -.1, { ring: 1 }), reap(-1, -.1, { ring: 1 }), chain(poke(1, .5), poke(1, .5), pierce(3, { ring: 1 })), rise(8, { ring: 1 }), chain(fast(chop({ dmg: 2, slam: 2, ring: 1 }), .7), fast(chop({ dmg: 2, slam: 2, ring: 1 }), .7), chop({ slam: 3.6, ring: 1 }))] },
+  mimic: { len: 1.95, slow: 1.08, heavy: 1.02, dmg: 1.35, push: .6, gait: 1.02, dreg: 'thirst', string: [tug(jab({ lunge: [.2, .42, 2.6], arc: 1 })), cut(1, -.6), tug(jab({ lunge: [.2, .42, 2.6], arc: 1 })), OVER],
+    moves: [tug(chain(dash(1, 2.4), pierce(2.4))), tug(chain(dash(-1, 2.4), pierce(2.4))), tug(pierce(9, { dmg: 7 })), tug(somer(1, 4)), tug(chain(poke(2.4, .55, { dmg: 2.4 }), poke(2.4, .55, { dmg: 2.4 }), poke(2.4, .55, { dmg: 2.4 }), leap(2.4, 4, 3)))] },
+  seam: { len: 2.95, slow: 1, heavy: 1, dmg: 1, push: 1, gait: 1, rift: 1, string: [RIFT] },
   wheel: { len: 1.9, slow: 1.08, heavy: 1.02, dmg: 1.05, push: 1.2, gait: 1, dreg: 'ember', string: [cut(1, -.2), ROUND, cut(-1, -.6), OVER],
     moves: [cast(9, .6, { dmg: 4 }), cast(9, -.6, { dmg: 4 }), cast(15, 0, { dmg: 4.4 }), helix(9), chain(whirl(1, 1, -.1, { dmg: 3 }), cast(10, 0, { dmg: 4 }))] }, // off a cart that got too close to a kiln
 };
-export const ARMS = list, KINDS_OF = Object.keys(list), DREGS = { sand: 0xffd9a8, gust: 0xe8f4e4, stone: 0x54d0c0, echo: 0x9fe8dc, thirst: 0xe0607a, spark: 0xfff0a0, toll: 0xffd23f, ember: 0xff7a2a, rime: 0xbfe6ff, root: 0x8fd36a, pull: 0xb79cf0, ward: 0xffffff, tide: 0x5fc8d8, glow: 0xffe08a, star: 0x9fd8ff };
+export const ARMS = list, KINDS_OF = Object.keys(list).filter(k => k !== 'seam'), DREGS = { sand: 0xffd9a8, gust: 0xe8f4e4, stone: 0x54d0c0, echo: 0x9fe8dc, thirst: 0xe0607a, spark: 0xfff0a0, toll: 0xffd23f, ember: 0xff7a2a, rime: 0xbfe6ff, root: 0x8fd36a, pull: 0xb79cf0, ward: 0xffffff, tide: 0x5fc8d8, glow: 0xffe08a, star: 0x9fd8ff, sting: 0xffc83a, tick: 0xe6c87a };
 /** The same move, k times slower. */
-function slowed(m, k, d) { const o = { ...m, cut: { ...m.cut, a: m.cut.a * k, b: m.cut.b * k }, dmg: m.dmg * d, post: m.post * Math.max(1, d * .8), lunge: [m.lunge[0] * k, m.lunge[1] * k, m.lunge[2]], live: m.live.map(t => t * k) }; for (const n of ['cancel', 'dur', 'link', 'hopAt', 'land', 'fall', 'hang', 'dive', 'thenAt']) if (m[n]) o[n] = m[n] * k; if (m.jump) o.jump = [m.jump[0] * k, m.jump[1]]; if (m.then) o.then = slowed(m.then, k, d); return o; }
+function slowed(m, k, d) { const o = { ...m, cut: { ...m.cut, a: m.cut.a * k, b: m.cut.b * k }, dmg: m.dmg * d, post: m.post * Math.max(1, d * .8), lunge: [m.lunge[0] * k, m.lunge[1] * k, m.lunge[2]], live: m.live.map(t => t * k) }; for (const n of ['cancel', 'dur', 'link', 'hopAt', 'land', 'fall', 'hang', 'dive', 'thenAt']) if (m[n]) o[n] = m[n] * k; if (m.jump) o.jump = [m.jump[0] * k, m.jump[1]]; if (m.then) o.then = slowed(m.then, k, d); if (m.trick) o.trick = { ...m.trick, a: m.trick.a * k, b: m.trick.b * k }; if (m.act) o.act = (p, u, t) => m.act(p, u, t / k); return o; }
 /* NO TWO ALIKE. A weapon is written as kind|size|width|metal|dreg|lent|turned|token: how much longer and wider it is than others of its kind, what it is made
    of, what is left in it if not the usual, R moves it has from others ("2pike" is the third from a pike), whether its string begins from the other
    side, and what somebody tied to it. The kind alone is a plain one. Size and metal make the weight, and the weight makes the tempo and the blow. */
@@ -133,6 +175,7 @@ export function any(kind) {
 const turn = m => m.cut.thrust || m.cut.drop ? m : { ...m, side: -m.side, cut: { ...m.cut, from: -m.cut.from, to: -m.cut.to, ...(m.cut.spin ? { spin: -m.cut.spin } : {}) } };
 export function kit(id, STRING, MOVES, AIR) {
   const A = spec(id), far = m => ({ ...m, range: m.range && m.range + (A.len - 2) * .85, push: m.push * A.push, stop: m.stop * (A.dmg > 1.5 ? 1.5 : 1), crush: A.crush, dreg: m.heavy && A.dreg, then: m.then && far(m.then) }), all = (o, k) => Object.fromEntries(Object.entries(o).map(([n, m]) => [n, far(slowed(m, k, A.dmg))])), own = A.own ? Object.fromEntries(SLOTS.map((n, i) => [n, A.own[i]]).filter(l => l[1])) : {};
+  if (A.rift) { const m = far(RIFT), one = o => Object.fromEntries(Object.keys(o).map(n => [n, m])); return { ...A, id, string: [m], moves: one(MOVES), air: one(AIR) }; } // it has the one blow, whatever is asked of it
   return { ...A, id, string: (A.string ?? STRING).map(m => far(slowed(A.turned ? turn(m) : m, A.slow, A.dmg))), moves: all({ ...MOVES, ...own }, A.heavy), air: all(AIR, Math.min(1.2, A.heavy)) };
 }
 const lit = c => new T.MeshBasicMaterial({ color: c }), steel = mat(0xa9a6c4), dull = mat(0x6f6b8c), dark = mat(0x4a4660), gold = mat(0xb08a3e), grip = mat(0x4a2b3f), wood = mat(0x7a4a3a), moss = mat(0x3c6b34), leaf = mat(0x7fb04a), stone = mat(0x7d7f8f), old = mat(0x8f6f6a), ice = mat(0xa8d4ee), ember = lit(0xff7a2a), rune = lit(0x54d0c0), bright = mat(0xe9eef6), rust = mat(0x9a5a44), violet = lit(0xb79cf0), blood = mat(0x9c3450);
@@ -141,7 +184,8 @@ export function forge(id, edge = mat(0xded9ea)) {
   const A = spec(id), kind = A.kind;
   const w = new T.Group(), cyl = (a, b, h, n = 6) => new T.CylinderGeometry(a, b, h, n), ball = r => new T.IcosahedronGeometry(r, 0), box = (x, y, z) => new T.BoxGeometry(x, y, z), cone = (r, h, n = 5) => new T.ConeGeometry(r, h, n), flat = (pts, d, m) => mesh(new T.ExtrudeGeometry(new T.Shape(pts.map(p => new T.Vector2(...p))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), m, 0, 0, 0, w), add = (g, m, x = 0, y = 0, z = 0) => mesh(g, m, x, y, z, w);
   const E = (x, y, l, d = .092, r = 0) => { add(box(.035, l, d), edge, x, y).rotation.z = r; }, hilt = (wide, m = gold, end = .065) => { add(cyl(.034, .034, .56), grip, 0, -.06); add(ball(end), m, 0, -.36); if (wide) add(box(wide, .07, .09), m, 0, .23); }, pole = (top, low = -.95) => { add(cyl(.036, .036, top - low), wood, 0, (top + low) / 2); add(ball(.055), gold, 0, low); };
-  ({
+  const put = (g, m, x = 0, y = 0, z = 0, p = w) => mesh(g, m, x, y, z, p), sub = (x, y, z, p = w) => { const o = new T.Group(); o.position.set(x, y, z); p.add(o); return o; }, slab = (pts, d, m, p = w) => put(new T.ExtrudeGeometry(new T.Shape(pts.map(q => new T.Vector2(...q))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), m, 0, 0, 0, p);
+  if (WEIRD[kind]) WEIRD[kind]({ w, put, sub, hilt, pole, flat: slab, steel, dull, gold, edge }); else ({
     great() { hilt(.64); for (const k of [-1, 1]) add(ball(.055), gold, k * .32, .23); flat([[-.128, .3], [-.128, 1.05], [-.096, 1.1], [-.128, 1.17], [-.128, 1.72], [0, 2.02], [.128, 1.72], [.128, .78], [.1, .74], [.128, .68], [.128, .3], [.077, .24], [-.077, .24]], .085, steel); for (const [k, y, l] of [[-1, .68, .7], [-1, 1.45, .5], [1, .5, .34], [1, 1.25, .9]]) E(k * .115, y, l); add(box(.045, 1.1, .095), dull, 0, .86); },
     falchion() { hilt(.34); add(box(.05, .3, .06), gold, .17, .08); flat([[-.07, .24], [-.09, .8], [-.2, 1.25], [-.2, 1.5], [.1, 1.78], [.16, 1.4], [.15, .9], [.09, .24]], .06, steel); E(.16, 1.12, .5, .07, -.03); E(.13, .55, .55, .07, -.09); add(box(.05, .6, .068), dull, .01, .66); },
     long() { hilt(0); add(cyl(.034, .034, .4), grip, 0, -.42); add(ball(.07), gold, 0, -.64); add(cyl(.17, .17, .06, 8), gold, 0, .2).scale.z = .75; flat([[-.075, .24], [-.075, 2.45], [.04, 2.87], [.085, 2.45], [.085, .24]], .055, steel); E(.082, 1.35, 2.1, .062); add(box(.03, 1.9, .062), dull, -.02, 1.25); },
@@ -187,5 +231,6 @@ const tones = {}, toneOf = c => tones[c] ??= mat(c);
 function finish(w, A, add, box, ball) {
   const c = A.dreg ? DREGS[A.dreg] : 0xc8453c, t = A.token, hi = .34; if (t === 'ribbon') { const m = toneOf(c); add(box(.05, .42, .02), m, .1, .06, .05).rotation.z = .35; add(box(.05, .3, .02), m, .06, .02, .06).rotation.z = -.1; add(box(.11, .07, .11), m, 0, .19); } if (t === 'rings') for (let i = 0; i < 3; i++) add(new T.TorusGeometry(.07, .016, 4, 7), gold, -.13, .5 + i * .2).rotation.y = i; if (t === 'moss') for (const [x, y, k] of [[-.07, hi, 1], [.06, .62, .8], [-.05, 1.05, .6]]) add(ball(.1 * k).scale(1.2, .6, 1), y > 1 ? leaf : moss, x, y, .02); if (t === 'spikes') for (const k of [-1, 1]) add(new T.ConeGeometry(.045, .26, 4), dull, k * .15, .3).rotation.z = -k * 1.15; if (t === 'gem') add(ball(.07), lit(c), 0, .23, .06);
   weld(w); const M = METALS[A.metal].c, by = A.metal === 'iron' ? null : new Map([[steel, M[0]], [bright, M[0]], [old, M[0]], [rust, M[0]], [stone, M[0]], [ice, M[0]], [dull, M[1]], [dark, M[1]], [gold, M[2]]]), k = A.size, x = Math.min(1.9, A.wide * Math.sqrt(k)), sx = y => { const u = Math.min(1, Math.max(0, (y - .1) / .25)), v = Math.min(1, Math.max(0, (-.3 - y) / .2)); return 1 + (x - 1) * Math.max(u, v * .6); };
+  if (by) w.traverse(o => { if (o.isMesh && o.parent !== w && by.has(o.material)) o.material = toneOf(by.get(o.material)); }); if (WEIRD[A.kind]) { if (Math.abs(k - 1) > .01) w.scale.setScalar(k); return; } // what moves is made bigger all over
   for (const o of w.children) { if (by?.has(o.material)) o.material = toneOf(by.get(o.material)); if (Math.abs(k - 1) < .01 && Math.abs(x - 1) < .01) continue; o.updateMatrix(); const g = o.geometry = o.geometry.clone().applyMatrix4(o.matrix); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), q = sx(y); p.setXYZ(i, p.getX(i) * q, y > .23 ? .23 + (y - .23) * (A.len - .23) / (ARMS[A.kind].len - .23) : y < -.35 ? -.35 + (y + .35) * Math.min(1.25, k) : y, p.getZ(i) * q); } g.computeVertexNormals(); g.computeBoundingSphere(); }
 }

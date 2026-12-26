@@ -15,6 +15,7 @@ Then open http://localhost:5173. There is no build step and nothing to install: 
 | In the air | the same click is a downswing, or a forward thrust while you hold a direction (one thrust per jump) |
 | Heavy | R, or R with W, A, S or D. Keys 1 to 5 pick one directly |
 | Parry, block | right click or F. Tap to parry, hold to block |
+| Kick | C (the boot on a phone, right stick on a gamepad). Little harm, but it opens a guard or a shield |
 | Dodge | Q. While running it is a slide; it also works once in the air |
 | Jump | Space, again in the air, or off a kiln |
 | Climb | push into a tree, rock, pillar or kiln, or jump at it. W up, S down, A and D round it. Space leaps up; Space with W released kicks off |
@@ -54,7 +55,7 @@ Empty suits of armour, about his own height, that lie at twenty-three places and
 
 ## Weapons
 
-Thirty-six kinds, and no two weapons are alike. They stand round the courtyard, beside landmarks and all over the field of swords. Each has its own string, its own tempo and its own five R moves (R with A, D, W, S, or nothing held). There are dregs of something old left in most of them, which only stir in an R move. They are never more than a small thing.
+Fifty-one kinds and one more, and no two weapons are alike. They stand round the courtyard, beside landmarks and all over the field of swords. Each has its own string, its own tempo and its own five R moves (R with A, D, W, S, or nothing held). There are dregs of something old left in most of them, which only stir in an R move. They are never more than a small thing.
 
 | | how it fights | what is left in it |
 |---|---|---|
@@ -94,6 +95,25 @@ Thirty-six kinds, and no two weapons are alike. They stand round the courtyard, 
 | Gate | a door. Slow, shoves everything | turns blows aside |
 | Cartwheel | thrown furthest, and comes back | embers |
 | Mirror | an even blade | an R move turns aside a blow from in front |
+| Spine | nine blades on a cord: it comes apart as it swings and reaches twice as far | draws them in |
+| Flail | a spiked ball that really swings on its chain | nothing |
+| Shears | open on the way back, snap shut on the cut; cartwheels | nothing |
+| Fish | slaps, flops and drags him about | water |
+| Umbrella | opens to turn blows aside, and he floats down under it | wind |
+| Boxing glove | on a spring, shoots out and comes back | nothing |
+| Snake | bends, bites, sticks its tongue out | gives back a little life |
+| Eye | watches whoever is nearest, and blinks | dazzles |
+| Clock hand | after the blow he is back where he began | slows them |
+| Broom | he rides it | wind |
+| Beehive | bees go round it, and stay with whoever it hit | stings |
+| Drill | he flies behind it, turning like a screw | a spark |
+| Mill sails | turn faster the harder he swings; carry him up | wind |
+| Tuning fork | rings and shivers when it hits | a hum that shakes stances |
+| Mimic | a chest that opens its mouth and pulls him after it | gives back a little life |
+
+The last fifteen have parts that move by themselves, and some of their moves take all of him over: somersaults, cartwheels, back flips.
+
+**The Seam.** There is only one, and most visits there is none: about one in fifteen it stands somewhere far off, under a thin white line that goes straight up, and very seldom something drops it. It has a single blow, whatever you press. The colour goes out of everything, a line runs from one side of the world to the other, and then the two halves slip and all that stood in the way is in two. To try it, open the address with `#seam` at the end: it is then close to where you start.
 
 Every one that is found has been rolled: from two thirds to nearly twice the usual length, narrow or broad, in one of eleven metals (bone and glass are light, gilt and black iron heavy), sometimes with somebody else's magic in it, one or two R moves from another kind, a string that begins from the other side, and something tied to it. Size and metal make its weight, and the weight makes its tempo, its damage, how far it throws them and whether it goes through a guard. They cannot be cut. Captains and brutes always leave one behind, others now and then.
 
@@ -139,7 +159,11 @@ Its hands and eyes flash white for a blow that can be parried, which makes it re
 - **Posture:** blocking fills yours, and a full bar leaves you open for 1.2 s. A parry can never break you. It drains after 1 s without a blow, twice as fast while you hold block, and more slowly the more hurt you are. It does not drain while you attack, run or dodge.
 - **Golem posture:** slashes, heavies and parries fill it. A broken golem is open for 2.4 s, and heavies do 2.5 times their damage. Miss the chance and it gets up still shaken.
 - **Dodge:** 0.5 s long, and safe for the first 0.4 s.
-- **Feint:** parry during your own wind-up.
+- **Aim:** nothing aims for you. A blow goes where you look; on a phone or a gamepad, where you are walking or facing. Only the guard turns towards the nearest enemy.
+- **Feint:** parry (or kick) during your own wind-up.
+- **Chamber:** begin a slash or a heavy within 0.17 s of the enemy's blow landing and it turns that blow aside and goes on, twice as hard. Only a fresh swing does it, not the next one of a string, and never against teal.
+- **Heavies are not stopped:** once a heavy is properly under way a light blow costs you health but does not break it off.
+- **Kick:** a guard or a shield is knocked open for a riposte. It does almost nothing to somebody who is not blocking.
 - **Teal eyes:** it cannot be blocked. Dodge a rush, jump or dodge a low spin, and jump the ring that runs out from a quake.
 
 ## Before every commit
@@ -148,7 +172,7 @@ Run `./stamp.sh`. It gives all the game's files one version, so that a browser n
 
 ## Tuning
 
-- `RULES`, `STRING` and `MOVES` in `src/hero.js`: defence timings, the five-slash string, the heavies.
+- `RULES` (also `chamber`), `STRING` and `MOVES` in `src/hero.js`: defence timings, the five-slash string, the heavies.
 - `Golem.update` in `src/golem.js`: attacks and wind-ups.
 - `Hero.draw` and `Hero.rest` in `src/hero.js`: walk, run, cloak, and what the cat does when left alone. `HOLD`: how the sword is carried.
 - `SIZE` in `src/golem.js`: how big golems are.
@@ -158,7 +182,7 @@ Run `./stamp.sh`. It gives all the game's files one version, so that a browser n
 - `LOSSES` and `Golem.lose` in `src/golem.js`: when golems lose parts, and which.
 - `Hero.hang` in `src/hero.js`: how the greatsword droops and drags. `scar` and `groove` in `src/fx.js`: the marks it leaves.
 - `cut` in each blow in `src/hero.js`: the path of the blade. `Hero.follow` works the body out from it. `src/cleave.js`: slicing, slicing again, falling and tumbling. `G.grab`, `G.release` and `G.pelt` in `src/main.js`: picking up and throwing.
-- `BLOWS` and `HUSKS` in `src/husk.js`: every husk attack and its timing, and how tough and how sharp each kind is. `PACKS`, `LONE` and `PAIRS` in `src/main.js`: where they lie and who may be there. `src/arms.js`: every weapon, its string and its R moves. `src/dregs.js`: the little that is left in them. `src/blades.js`: where they stand.
+- `BLOWS` and `HUSKS` in `src/husk.js`: every husk attack and its timing, and how tough and how sharp each kind is. `PACKS`, `LONE` and `PAIRS` in `src/main.js`: where they lie and who may be there. `src/arms.js`: every weapon, its string and its R moves. `src/weird.js`: the ones with moving parts. `src/rift.js`: what the Seam does. `src/dregs.js`: the little that is left in them. `src/blades.js`: where they stand.
 - `src/land.js`: the ground, what can be stood on, and collisions. `src/places.js`: the landmarks, pots and banners. `src/birds.js`: the birds.
 - `C` in `src/util.js`: colours. The outline shader is in `src/main.js`.
 
