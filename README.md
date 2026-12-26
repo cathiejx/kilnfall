@@ -28,7 +28,7 @@ Then open http://localhost:5173. There is no build step and nothing to install: 
 | Pick up, toss | E (a round-pot button on a phone, RB on a gamepad) takes the nearest pot or cut piece. E again tosses it up in front of you, to be cut out of the air; slash throws it. What is too heavy to lift has to be cut smaller |
 | Camera | mouse, or arrow keys |
 | Wake the colossus | hit the hill in the west, or press T |
-| Sandbox | When the last golem falls, more get up out of the sand a few seconds later, and every third time it is a giant. G adds a golem, B adds a giant, H adds a pack of husks, X clears them and keeps it quiet until you add another, P makes them stop or start fighting |
+| Sandbox | When the last golem falls, more get up out of the sand a few seconds later, and every third time it is a giant. G adds a golem, B adds a giant, H adds a husk or two, X clears them and keeps it quiet until you add another, P makes them stop or start fighting |
 | Sound | M turns it off and on |
 
 On a phone, the left half of the screen is a stick (push it all the way to run) and dragging the right half turns the camera. Gamepads work too. Leaves, golems and kilns open a round window when they would hide the cat.
@@ -37,7 +37,7 @@ Leave him alone and he plants the sword and stands behind it, and in the end goe
 
 ## Husks
 
-Empty suits of armour, about his own height, that lie in packs of three or four at ten places and get up together when you come close. At most two attack at a time and never at the same moment, so everything can be parried.
+Empty suits of armour, about his own height, that lie at twenty-three places and get up when you come close. Three in four of those places hold only one, most of the others two, and very seldom three; it is somebody else each time. No two are quite the same size, speed or temper. One attacks at a time, or two when there are four of them, and never at the same moment, so everything can be parried.
 
 | | how it fights |
 |---|---|
@@ -49,17 +49,30 @@ Empty suits of armour, about his own height, that lie in packs of three or four 
 
 **They parry.** A husk that sees a slash coming may bring its weapon up, eyes yellow: your sword is thrown back and its answer comes at once, and you can parry that. The more slashes in a row it has taken, the likelier it is. Heavies, the fifth slash, ripostes and the two heaviest swords go through any guard. They lose plates, then arms, legs or head, and fight on: without the weapon arm they ram you, without a leg they crawl. A heavy knocks one off its feet, and into the next.
 
-## Swords
+## Weapons
 
-One of each stands round the courtyard, and more in the field of swords and beside some landmarks. Each has its own string and tempo; `src/arms.js` has the numbers.
+Eighteen of them. They stand round the courtyard, beside landmarks and all over the field of swords. Each has its own string, its own tempo and its own five R moves (R with A, D, W, S, or nothing held). There are dregs of something old left in most of them, which only stir in an R move. They are never more than a small thing.
 
-| | |
-|---|---|
-| Greatsword | his own: five slashes |
-| Falchion | short and quick: six, and he hardly stands still |
-| Long blade | reaches furthest for its weight: wide level cuts, a thrust, and a full ring to end |
-| Cleaver | slow: left, right and down, through any guard |
-| Monolith | a standing stone with a handle. Two whirls and a slam, very slow, nearly three times the damage |
+| | how it fights | what is left in it |
+|---|---|---|
+| Greatsword | his own: five slashes, whirls, a thrust, a riser, a leap | nothing, it is iron |
+| Falchion | short and quick, always moving | he is gone in a puff of sand while he darts through |
+| Long blade | wide level cuts | the air goes on where the blade stopped |
+| Cleaver | chop, chop, chop, through any guard | nothing |
+| Monolith | a standing stone with a handle, very slow, very strong | the ground puts up a few teeth |
+| Reed | thin and quick, long dashes | each cut comes again by itself, a moment later |
+| Scythe | low and round, draws them in | every third bite gives back a little life |
+| Glaive | thrusts, and vaults off its pole | a spark jumps across to one more |
+| Bell hammer | few blows, and they send things flying | a hum that shakes everybody's stance |
+| Axe | is thrown, and comes back | nothing |
+| Crescent | half a wheel: short, fast, thrown in curves | a breath of wind |
+| Needle | one point, very many times | a spark |
+| Flamberge | broad and burning | what it cuts smoulders |
+| Saw | there and back and there again | nothing |
+| Rime | even and calm, with a row of ice | what it cuts moves slowly |
+| Bough | light whirls, a very high riser | roots take hold of their feet |
+| Anchor | the heaviest swings; can be thrown | things drift towards it |
+| Mirror | an even blade | an R move turns aside a blow from in front |
 
 ## The basin
 
@@ -122,7 +135,7 @@ Run `./stamp.sh`. It gives all the game's files one version, so that a browser n
 - `LOSSES` and `Golem.lose` in `src/golem.js`: when golems lose parts, and which.
 - `Hero.hang` in `src/hero.js`: how the greatsword droops and drags. `scar` and `groove` in `src/fx.js`: the marks it leaves.
 - `cut` in each blow in `src/hero.js`: the path of the blade. `Hero.follow` works the body out from it. `src/cleave.js`: slicing, slicing again, falling and tumbling. `G.grab`, `G.release` and `G.pelt` in `src/main.js`: picking up and throwing.
-- `BLOWS` and `HUSKS` in `src/husk.js`: every husk attack and its timing, and how tough and how sharp each kind is. `PACKS` in `src/main.js`: where they lie. `src/blades.js`: where the swords stand.
+- `BLOWS` and `HUSKS` in `src/husk.js`: every husk attack and its timing, and how tough and how sharp each kind is. `PACKS`, `LONE` and `PAIRS` in `src/main.js`: where they lie and who may be there. `src/arms.js`: every weapon, its string and its R moves. `src/dregs.js`: the little that is left in them. `src/blades.js`: where they stand.
 - `src/land.js`: the ground, what can be stood on, and collisions. `src/places.js`: the landmarks, pots and banners. `src/birds.js`: the birds.
 - `C` in `src/util.js`: colours. The outline shader is in `src/main.js`.
 
