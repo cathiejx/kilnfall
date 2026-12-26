@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { V, C, mat, mesh, soft, veil, leafGap, closed, rnd } from './util.js';
+import { V, C, mat, mesh, soft, veil, leafGap, closed, rnd, clamp, smooth, elbow, facet } from './util.js';
 import { height, solids, decks, POND, SITES } from './land.js';
 import { props, RAW } from './cleave.js';
 
@@ -15,10 +15,20 @@ function block(scene, x, z, r, top, side = rock, lid = cap, n = 14) {
   solids.push({ x, z, r, top, climb: true });
 }
 function deck(scene, x, z, w, d, top) { mesh(new T.BoxGeometry(w, .5, d), pale, x, top - .25, z, scene); mesh(new T.BoxGeometry(w, .22, d * .3), brick, x, top - .6, z, scene); decks.push({ x, z, w, d, top }); }
+/** Several shapes in one mesh. `runs` tells the blade where each closed shell ends. */
+function join(list) { const g = new T.BufferGeometry(), l = list.map(a => a.index ? a.toNonIndexed() : a), runs = []; let n = 0; for (const a of l) runs.push(n += a.attributes.position.count); for (const k of ['position', 'normal']) { const out = new Float32Array(n * 3); let at = 0; for (const a of l) { out.set(a.attributes[k].array, at); at += a.attributes[k].array.length; } g.setAttribute(k, new T.BufferAttribute(out, 3)); } g.userData.runs = runs; return g; }
+/** What stands still and cannot be cut is melted into one mesh for each material, place by place. */
+function fuse(scene, from) {
+  const cuttable = new Set(props.flatMap(p => p.parts)), by = new Map(), gone = [];
+  for (const top of scene.children.slice(from)) { if (cuttable.has(top) || !(top.isMesh || top.userData.still)) continue; top.updateMatrixWorld(true); top.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.material.isMeshToonMaterial) return; const k = o.material.uuid + o.castShadow + o.receiveShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(o); }); }
+  for (const l of by.values()) { if (l.length < 2) continue; const o = new T.Mesh(join(l.map(m => (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld))), l[0].material); o.castShadow = l[0].castShadow; o.receiveShadow = l[0].receiveShadow; scene.add(o); gone.push(...l); }
+  gone.forEach(o => o.removeFromParent());
+}
+const lumps = l => join(l.map(([x, y, z, r]) => new T.IcosahedronGeometry(r, 2).scale(1, .78, 1).translate(x, y, z))), CROWN = [lumps([[0, 1.2, 0, 1.75], [1.35, .75, .4, 1.15], [-1.2, .85, -.5, 1.25]]), lumps([[.2, 2.3, .1, 1.1]])], TRUNK = new T.CylinderGeometry(.17, .36, 4, 9).translate(0, 1.8, 0);
 export function tree(scene, x, z, y, s, a = leaf, b = leaf2) {
   const g = new T.Group(); g.position.set(x, y, z); g.scale.setScalar(s); g.rotation.y = rnd(6); scene.add(g);
-  soft(new T.CylinderGeometry(.17, .36, 4, 9).translate(0, 1.8, 0), bark, 0, 0, 0, g).rotation.z = .06; const crown = new T.Group(); crown.position.y = 3.6; g.add(crown);
-  for (const [px, py, pz, r, m] of [[0, 1.2, 0, 1.75, a], [1.35, .75, .4, 1.15, a], [-1.2, .85, -.5, 1.25, a], [.2, 2.3, .1, 1.1, b]]) soft(new T.IcosahedronGeometry(r, 2).scale(1, .78, 1), m, px, py, pz, crown);
+  soft(TRUNK, bark, 0, 0, 0, g).rotation.z = .06; const crown = new T.Group(); crown.position.y = 3.6; g.add(crown);
+  soft(CROWN[0], a, 0, 0, 0, crown); soft(CROWN[1], b, 0, 0, 0, crown);
   const solid = { x, z, r: .4 * s, top: y + 6.65 * s, lid: .85 * s, climb: true }; solids.push(solid); props.push({ x, z, y, top: y + 3.7 * s, r: .32 * s, parts: [g], solid, cap: RAW.wood, leaf: a.color.getHex() }); crowns.push({ o: crown, p: x + z });
 }
 
@@ -28,11 +38,12 @@ function courtyard(scene) { // the round floor in the middle, where most fights 
 }
 function pond(scene, uniforms) {
   const m = new T.ShaderMaterial({ uniforms, vertexShader: 'varying vec3 w;varying float d;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 v=viewMatrix*p;d=-v.z;gl_Position=projectionMatrix*v;}',
-    fragmentShader: `varying vec3 w;varying float d;uniform float time;uniform vec3 hero;void main(){vec2 q=w.xz-vec2(${POND.x}.,${POND.z}.);float r=length(q);
+    fragmentShader: `varying vec3 w;varying float d;uniform float time,night;uniform vec3 hero,haze,low,high,sunC,to;void main(){vec2 q=w.xz-vec2(${POND.x}.,${POND.z}.);float r=length(q);
       vec3 c=mix(vec3(.035,.2,.23),vec3(.07,.36,.35),smoothstep(3.,8.5,r));
       float s=sin(w.z*2.6+sin(w.x*.7+time*.6)*1.3+time*.5)*sin(w.x*.9-time*.35);c=mix(c,vec3(.2,.52,.47),step(.86,s)*.6);
       float h=length(w.xz-hero.xz),near=smoothstep(2.6,.4,h)*smoothstep(1.2,.2,abs(hero.y-w.y));c=mix(c,vec3(.45,.75,.68),step(.72,sin(h*9.-time*9.))*near*.6);
-      c=mix(c,vec3(.913,.323,.202),smoothstep(32.,105.,d));gl_FragColor=vec4(c,1.);}` });
+      c*=mix(1.,.38,night);vec3 e=normalize(w-cameraPosition);float sheen=pow(1.-abs(e.y),3.);c=mix(c,mix(high,low,sheen),.18+.6*sheen);
+      vec3 b=reflect(e,normalize(vec3(sin(w.x*3.+time)*.05,1.,cos(w.z*4.-time*1.3)*.05)));c+=sunC*smoothstep(.985,.99,dot(b,to))*.7;c=mix(c,haze,smoothstep(38.,185.,d));gl_FragColor=vec4(c,1.);}` });
   const o = new T.Mesh(new T.CircleGeometry(POND.r + .8, 48).rotateX(-Math.PI / 2), m); o.position.set(POND.x, POND.water, POND.z); scene.add(o);
   const at = (a, r) => [POND.x + Math.sin(a) * r, POND.z + Math.cos(a) * r], top = POND.water + .35;
   [[2.6, 6.9, .95], [2.75, 4.4, .85], [5.6, 6.9, .95], [5.45, 4.4, .85], [4.1, 5.6, 1.1], [1.1, 5.4, 1.1]].forEach(([a, r, s], i) => block(scene, ...at(a, r), s, top + (i > 3 ? .5 : 0), brick, pale, 12)); // dishes to hop across on
@@ -95,7 +106,7 @@ function spire(scene) { // a watchtower with its stair on the outside. Walk up i
   const a0 = n * .235; for (let i = 0; i < 9; i++) { const a = a0 + .55 + i * .6; if (i < 8) mesh(new T.BoxGeometry(.9, i % 3 === 1 ? 1.5 : .8, .45), brick, x + Math.sin(a) * 3.1, y + H + .3, z + Math.cos(a) * 3.1, scene).rotation.y = a; } // broken battlements
 }
 function idol(scene) { // the first of the tomcats, in stone, as tall as a tower. Its eyes open at night
-  const { x, z, y } = SITES.idol, g = new T.Group(); g.position.set(x, y, z); scene.add(g); block(scene, x, z, 8.6, y + 1.1, stone, pale, 16);
+  const { x, z, y } = SITES.idol, g = new T.Group(); g.userData.still = true; g.position.set(x, y, z); scene.add(g); block(scene, x, z, 8.6, y + 1.1, stone, pale, 16);
   mesh(lathe([[0, 1], [5, 1], [5.2, 2.6], [4.4, 5], [3.1, 8.2], [2.5, 9.6], [0, 9.6]], 14), stone, 0, 0, 0, g); mesh(new T.IcosahedronGeometry(3, 1).scale(1.1, .9, 1), stone, 0, 11.6, .3, g); for (const k of [-1, 1]) { mesh(new T.ConeGeometry(1.15, 2.9, 4).scale(1, 1, .6), stone, k * 1.75, 14.6, 0, g).rotation.z = -k * .22; mesh(new T.IcosahedronGeometry(1.05, 1).scale(1.1, .8, .8), stone, k * .62, 10.8, 3, g); lamp(new T.IcosahedronGeometry(.52, 1).scale(1.2, .7, .5), k * 1.2, 12.1, 2.9, g).rotation.z = k * .25;
     mesh(new T.CylinderGeometry(.95, 1.15, 6.4, 8), stone, k * 1.7, 4.2, 3.7, g).rotation.x = -.12; mesh(new T.IcosahedronGeometry(1.3, 1).scale(1, .65, 1.3), stone, k * 1.7, 1.6, 4.9, g); mesh(new T.IcosahedronGeometry(2.4, 1).scale(.8, .95, 1.15), stone, k * 3.5, 2.6, .7, g); solids.push({ x: x + k * 1.7, z: z + 4.6, r: 1.25, top: y + 2.4, climb: true }); }
   mesh(lathe([[2.55, 9], [2.9, 9.2], [2.9, 9.8], [2.5, 10]], 12), gold, 0, 0, 0, g); const tail = mesh(new T.TorusGeometry(6, .75, 7, 22, 3.6), stone, 0, 1.6, 0, g); tail.rotation.set(Math.PI / 2, 0, -.6); const w = sword(6.6); w.position.set(0, 7.4, 6.6); w.rotation.x = Math.PI; g.add(w); solids.push({ x, z: z + 6.6, r: .6, top: y + 8.9 });
@@ -133,8 +144,50 @@ function mill(scene) { // four patched sails, still going round
   solids.push({ x, z, r: 3, y, s: 1, prof: [[3, 0], [2.9, 1], [2.1, 7], [2.2, H - 1.2], [1, H + .6]], top: y + H + .6, lid: 1, climb: true }); const g = new T.Group(); g.position.set(x, y + H - 2, z - 2.9); scene.add(g); mesh(new T.CylinderGeometry(.35, .35, 1.6, 8).rotateX(Math.PI / 2), bark, 0, 0, .4, g);
   for (let i = 0; i < 4; i++) { const a = new T.Group(); a.rotation.z = i * Math.PI / 2; g.add(a); mesh(new T.BoxGeometry(.2, 6.6, .18), bark, 0, 3.4, 0, a); mesh(new T.BoxGeometry(1.5, i === 2 ? 3 : 4.9, .07), [cap, brick, pale, glazed][i], .85, i === 2 ? 3.1 : 4, .02, a); } return t => { g.rotation.z = t * .45; };
 }
+/* Far away. The basin is the floor of a bowl so big that its broken rim stands on the horizon like mountains, and the painted band round it still runs from shard to shard.
+   Between it and the dunes the old walking jars go round and round. All this lies past the end of the camera's sight, so its depth is pressed into the last few metres. */
+/* Sun and moon each have a gap to go down through, at -.61 and .8. Each row: which way, half its width, height, lean */
+const SHARDS = [[2.62, .25, 172, .04], [3.16, .22, 98, -.03], [3.62, .16, 132, .08], [4.16, .3, 82, -.03], [4.74, .22, 156, -.05], [5.14, .13, 78, .08], [6.22, .27, 112, .04], [.4, .15, 66, -.09], [1.22, .15, 106, .05], [1.62, .18, 164, -.04], [2.1, .22, 84, .05]];
+export function horizon(scene, uniforms) {
+  const press = 'vec4 v=viewMatrix*w;float far=-v.z;if(far>250.)v*=(250.+75.*(1.-exp((250.-far)/300.)))/far;gl_Position=projectionMatrix*v;';
+  const kiln = own => new T.ShaderMaterial({ uniforms: { ...uniforms, ...own }, vertexShader: `attribute vec3 tint;varying vec3 vT,vP,vN;varying float vH;void main(){vT=tint;vec4 l=vec4(position,1.);vec3 n=normal;
+    #ifdef USE_INSTANCING
+    l=instanceMatrix*l;n=mat3(instanceMatrix)*n;
+    #endif
+    vec4 w=modelMatrix*l;vP=position;vH=w.y;vN=normalize(mat3(modelMatrix)*n);${press}}`,
+    fragmentShader: `varying vec3 vT,vP,vN;varying float vH;uniform vec3 from,lit,dim,haze,low,mid;uniform float night,thin,foot;void main(){vec3 c=vT;
+      if(c.x<0.){float y=vP.y,u=atan(vP.x,vP.z)*36.;c=vec3(.5,.2,.15);c=mix(c,vec3(.4,.15,.13),step(y,20.));vec3 glaze=vec3(.1,.4,.38),gold=vec3(.8,.5,.17);
+        c=mix(c,glaze,step(34.,y)*step(y,54.));float tooth=abs(fract(u*.5)*2.-1.);c=mix(c,vec3(.78,.5,.33),step(37.,y)*step(y,37.+13.*tooth));c=mix(c,gold,step(56.,y)*step(y,59.)+step(29.,y)*step(y,31.5));c=mix(c,vec3(.6,.27,.19),step(96.,y));c=mix(c,glaze,step(92.,y)*step(y,96.)); }
+      float s=dot(normalize(vN),from);vec3 l=mix(dim,lit,s>.42?1.:s>.12?.62:0.);c*=l;
+      vec3 air=mix(haze,mix(low,mid,.45),.5);c=mix(c,air,clamp(thin+(1.-thin)*exp(-max(vH-foot,0.)/26.)*.75,0.,1.));gl_FragColor=vec4(c,1.);}` });
+  /* the shards: each a piece of the bowl's wall, jagged along the top and down its sides, with the pale raw clay showing where it broke */
+  const P = [], N = [], K = [], a = V(), b = V(), n = V(), tri = (p, q, r, t) => { n.crossVectors(a.subVectors(q, p), b.subVectors(r, p)).normalize(); for (const o of [p, q, r]) { P.push(o.x, o.y, o.z); N.push(n.x, n.y, n.z); K.push(...t); } }, quad = (p, q, r, o, t) => { tri(p, q, r, t); tri(p, r, o, t); };
+  const wild = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, wall = [-1, 0, 0], raw = [.74, .43, .29];
+  SHARDS.forEach(([az, half, tall, lean], i) => {
+    const C = 12, R = 6, at = (u, h, back) => { const y = h - 12, r = 372 + 96 * Math.pow(clamp(h / 190), .6) + back, A = az + half * u + lean * h / 190; return V(Math.sin(A) * r, y, Math.cos(A) * r); };
+    const peak = wild(i, 1) * 1.2 - .6, slope = .08 + wild(i, 2) * .16, top = Array.from({ length: C + 1 }, (_, k) => { const u = k / C * 2 - 1, d = Math.abs(u - peak), notch = wild(i, k + 5); return tall * clamp(1 - d * slope - (d > .15 ? notch * .1 + (notch > .74 ? .2 : 0) + (Math.abs(u) > .7 ? wild(i, k + 50) * .4 : 0) : 0), .25, 1); });
+    const side = (k, h) => (k / C * 2 - 1) * (1 - (.05 + .14 * wild(i, Math.round(h * R) + (k ? 40 : 20))) * (k === 0 || k === C ? 1 : 0) - h * .05), p = (k, j, back = 0) => at(side(k, j / R), top[k] * j / R, back), thick = 15;
+    for (let k = 0; k < C; k++) { for (let j = 0; j < R; j++) quad(p(k, j), p(k, j + 1), p(k + 1, j + 1), p(k + 1, j), wall); quad(p(k, R), p(k, R, thick), p(k + 1, R, thick), p(k + 1, R), raw); }
+    for (let j = 0; j < R; j++) { quad(p(0, j), p(0, j, thick), p(0, j + 1, thick), p(0, j + 1), raw); quad(p(C, j), p(C, j + 1), p(C, j + 1, thick), p(C, j, thick), raw); }
+  });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('tint', new T.Float32BufferAttribute(K, 3)); const m = kiln({ thin: { value: .3 }, foot: { value: 8 } }); m.side = T.DoubleSide; const ring = new T.Mesh(g, m); ring.frustumCulled = false; scene.add(ring);
+  /* the walking jars, three of them, as tall as towers: a body slung between four long legs that are set down one at a time */
+  const near = kiln({ thin: { value: .2 }, foot: { value: 4 } }), dye = (g, f) => { const p = g.attributes.position, t = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i += 3) { const c = f((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3); for (let k = 0; k < 9; k++) t[i * 3 + k] = c[k % 3]; } g.setAttribute('tint', new T.BufferAttribute(t, 3)); return g; };
+  const jar = dye(facet(lathe([[0, -8], [3, -7.6], [7.4, -3], [8.6, 1], [8.4, 3], [7.8, 5], [4.6, 9], [3.2, 10.6], [3, 14], [4.4, 15], [4.4, 16], [0, 15.4]], 11)), y => y > 1 && y < 3 ? [.8, .5, .17] : y > 3 && y < 5.4 ? [.1, .4, .38] : [.42, .16, .14]), bone = dye(facet(new T.CylinderGeometry(1.15, .7, 1, 6)), () => [.36, .14, .15]);
+  const herd = [[0, 1.35, 208], [.17, 1, 222], [-.13, .8, 214]], legs = new T.InstancedMesh(bone, near, 24), jars = new T.InstancedMesh(jar, near, 3); legs.frustumCulled = jars.frustumCulled = false; scene.add(legs, jars);
+  const M = new T.Matrix4(), Q = new T.Quaternion(), S = V(), hip = V(), foot = V(), knee = V(), out = V(), d = V(), UP = V(0, 1, 0), mid = V(), feet = [[1, 1], [-1, -1], [1, -1], [-1, 1]]; let n1 = 0;
+  const limb = (p, q, w) => { d.subVectors(q, p); const l = d.length(); mid.addVectors(p, q).multiplyScalar(.5); Q.setFromUnitVectors(UP, d.divideScalar(-l)); legs.setMatrixAt(n1++, M.compose(mid, Q, S.set(w, l, w))); };
+  return t => { n1 = 0; herd.forEach(([lead, s, r], i) => {
+      const v = 3.1, len = 15 * s, go = t * v + i * 40, A = 2.15 + lead - go / r, y = height(Math.sin(A) * r, Math.cos(A) * r) - 1, X = Math.sin(A) * r, Z = Math.cos(A) * r, fx = -Math.cos(A), fz = Math.sin(A), sx = -fz, sz = fx, beat = go / len * Math.PI * 2, high = y + 27 * s + Math.sin(beat * 2) * .5 * s;
+      mid.set(X, high, Z); Q.setFromEuler(E.set(Math.sin(beat * 2 + 1) * .025, Math.atan2(fx, fz), Math.sin(beat) * .045)); jars.setMatrixAt(i, M.compose(mid, Q, S.set(s, s, s)));
+      feet.forEach(([l, f], k) => { let u = go / len + k * .25; u -= Math.floor(u); const step = u < .72 ? .5 - u / .72 : -.5 + smooth((u - .72) / .28), lift = u < .72 ? 0 : Math.sin((u - .72) / .28 * Math.PI) * 6 * s, along = (f * 7 + step * .72 * 15) * s, wide = l * 9.5 * s;
+        hip.set(X + sx * l * 5.6 * s + fx * f * 3.6 * s, high - 2 * s, Z + sz * l * 5.6 * s + fz * f * 3.6 * s); foot.set(X + sx * wide + fx * along, y + lift, Z + sz * wide + fz * along); out.set(sx * l + fx * f * .5, 1.3, sz * l + fz * f * .5); elbow(hip, foot, 17.5 * s, 21 * s, out, knee); limb(hip, knee, s * 1.15); limb(knee, foot, s); });
+    }); legs.instanceMatrix.needsUpdate = jars.instanceMatrix.needsUpdate = true; };
+}
+const E = new T.Euler();
 export function places(scene, uniforms) {
-  courtyard(scene); const a = pond(scene, uniforms); steps(scene); bridge(scene); ribs(scene); const live = [spire, idol, bell, swords, wheel, mesas, jars, grove, mill].map(f => f(scene)).filter(Boolean), b = giant(scene); stones(scene); banners(scene, uniforms);
+  const whole = f => { const n = scene.children.length, r = f(scene, uniforms); fuse(scene, n); return r; };
+  whole(courtyard); const a = whole(pond); whole(steps); whole(bridge); ribs(scene); const live = [spire, idol, bell, swords, wheel, mesas, jars, grove, mill].map(whole).filter(Boolean), b = giant(scene, uniforms); stones(scene); banners(scene, uniforms);
   [[4, -7], [5, -7.8], [4.7, -6.2], [-4.4, -7.2], [-5.2, -8], [11, 5.4], [11.8, 6.2], [-9.6, 5], [-10.6, 5.8], [-10.4, 4.4], [15.4, 20], [20.6, 28], [22, 27], [-12.2, 14.6], [-13.4, 14], [-24, -17], [-23.2, -18.2], [22, -24], [23.4, -23.6], [16, -11.8], [15.4, -2.4], [30.4, 12.4], [-31, 13], [-30.4, 14.2], [2, 34], [6, 35], [-7, -28.4], [1, -28]].map(out).forEach(([x, z], i) => { const s = .8 + i * 7 % 5 * .11; if (clear(x, z, s * .5)) pot(scene, x, z, s, i); });
   [[-9, -15, .9], [12, -14, 1.1], [-23, -5, 1.2], [-30, 2, .85], [8, 24, .8], [30, 25, 1.15], [-26, 33, 1], [35, 0, .9], [-5, -36, 1.1], [-34, -13, 1], ...wild(46, 8, .5)].map(out).forEach(([x, z, s]) => { if (clear(x, z, 3.2)) tree(scene, x, z, height(x, z) - .1, s); });
   return t => { a(t); b(t); for (const f of live) f(t); for (const { o, p } of crowns) { o.rotation.z = Math.sin(t * .8 + p) * .03; o.rotation.x = Math.sin(t * .63 + p * 2) * .025; } };

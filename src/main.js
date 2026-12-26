@@ -15,13 +15,15 @@ const scene = new T.Scene(), cam = new T.PerspectiveCamera(52, 1, .3, 330), worl
 
 /* Picture: the scene is drawn small, inked wherever depth jumps, then scaled up without smoothing. */
 const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(4, 4) });
-const post = new T.ShaderMaterial({ depthTest: false, uniforms: { c: { value: rt.texture }, d: { value: rt.depthTexture }, px: { value: new T.Vector2() }, hurt: { value: 0 } },
+const post = new T.ShaderMaterial({ depthTest: false, uniforms: { c: { value: rt.texture }, d: { value: rt.depthTexture }, px: { value: new T.Vector2() }, hurt: { value: 0 }, sunV: uniforms.sunV, sunC: uniforms.sunC, air: uniforms.air, lens: uniforms.lens },
   vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: `varying vec2 u;uniform sampler2D c,d;uniform vec2 px;uniform float hurt;
+  fragmentShader: `varying vec2 u;uniform sampler2D c,d;uniform vec2 px,lens;uniform float hurt,air;uniform vec3 sunV,sunC;
     float z(vec2 o){float n=.3,f=330.,v=texture2D(d,u+o*px).x*2.-1.;return 2.*n*f/(f+n-v*(f-n));}
     void main(){vec3 k=texture2D(c,u).rgb;float m=z(vec2(0.));
       float e=max(z(vec2(1.,0.))+z(vec2(-1.,0.)),z(vec2(0.,1.))+z(vec2(0.,-1.)))-2.*m;
-      float ink=step(.05*m+.12,e)*smoothstep(48.,14.,m);
+      float ink=smoothstep(.05*m+.1,.05*m+.16+.0025*m*m,e)*smoothstep(48.,14.,m);
+      /* the air between here and there lights up towards the sun */
+      float s=max(dot(normalize(vec3((u*2.-1.)*lens,-1.)),sunV),0.);k=mix(k,sunC,(pow(s,5.)*.42+pow(s,40.)*.22)*air*smoothstep(14.,190.,m)*(m>326.?.45:1.));
       k=k/(1.+max(max(k.r,k.g),k.b)*.22)*1.12;k=mix(k,vec3(.042,.017,.065),ink*.85);
       vec2 q=u-.5;k=mix(k,vec3(.75,.06,.08),hurt*smoothstep(.2,.75,length(q)));
       gl_FragColor=vec4(pow(clamp(k,0.,1.),vec3(1./2.2)),1.);}` });
