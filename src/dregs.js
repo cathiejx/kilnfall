@@ -11,9 +11,9 @@ import { forge, DREGS } from './arms.js';
    rime   what it has cut moves slowly for a while                root   something green takes hold of their feet
    pull   things drift towards it                                 ward   the blade turns blows aside while it swings */
 const TOOTH = new T.ConeGeometry(.24, 1, 5).translate(0, .5, 0).toNonIndexed(), GHOST = new T.MeshBasicMaterial({ color: DREGS.echo, transparent: true, opacity: .32, depthWrite: false }); TOOTH.computeVertexNormals();
-const HUE = { stone: mat(0x9a7568), rime: mat(0xb9def2), root: mat(0x5f8f3a) };
+const HUE = { stone: mat(0x9a7568), rime: mat(0xb9def2), root: mat(0x5f8f3a), tide: mat(0x8fd8e4) };
 export class Dregs {
-  constructor(scene, G, fx, snd, hero, golems, foes, jolt) { Object.assign(this, { scene, G, fx, snd, hero, golems, foes, jolt, teeth: [], echoes: [], out: null, bites: 0, last: null, ghosts: {} }); this.pool = Array.from({ length: 16 }, () => { const o = new T.Mesh(TOOTH, HUE.stone); o.castShadow = true; o.visible = false; scene.add(o); return o; }); }
+  constructor(scene, G, fx, snd, hero, golems, foes, jolt) { Object.assign(this, { scene, G, fx, snd, hero, golems, foes, jolt, teeth: [], echoes: [], out: null, now: 0, falls: [], bites: 0, last: null, ghosts: {} }); this.pool = Array.from({ length: 16 }, () => { const o = new T.Mesh(TOOTH, HUE.stone); o.castShadow = true; o.visible = false; scene.add(o); return o; }); }
   /** How fast time goes for a foe. */
   pace(g) { return g.slow > 0 ? g.slowTo : 1; }
   /** Something small done to a foe that never throws it about. */
@@ -22,6 +22,9 @@ export class Dregs {
     const { fx, snd, hero } = this, col = DREGS[d], big = g.s > 1.5; if (d === 'ember') { g.burn = 2.6; fx.burst('sparks', p, 8, 3, .09, .7, [col, 0xffd23f]); }
     else if (d === 'rime') { g.slow = big ? 1.6 : 2.2; g.slowTo = big ? .7 : .5; fx.burst('puffs', p, 5, 1.4, .13, .7, [0xe6f6ff, col]); snd.play('chill'); }
     else if (d === 'root') { g.slow = big ? .7 : 1.2; g.slowTo = big ? .5 : .12; if (!big) this.spike(g.pos, 3, 'root', .45); }
+    else if (d === 'tide') { if (!g.boss) g.push.add(g.pos.clone().sub(hero.pos).setY(0).normalize().multiplyScalar(big ? 1.5 : 6)); fx.burst('puffs', p, 9, 3, .12, .5, [0xe6fbff, col]); snd.play('chill'); }
+    else if (d === 'glow') { if (!(g.dazed > this.now)) { g.dazed = this.now + 4; g.slow = big ? .5 : .8; g.slowTo = .15; fx.burst('sparks', p, 14, 4, .09, .4, [0xffffff, col]); snd.play('chill'); } }
+    else if (d === 'star') { this.falls.push({ g, t: .42, n: 3 }); }
     else if (d === 'spark') { const o = this.golems().filter(o => o !== g && o.state !== 'dead' && o.pos.distanceTo(g.pos) < 5 + o.r).sort((a, b) => a.pos.distanceTo(g.pos) - b.pos.distanceTo(g.pos))[0]; fx.burst('sparks', p, 6, 5, .06, .25, [col]); if (o) { const q = o.pos.clone(); q.y += 1.1; for (let i = 0; i <= 7; i++) fx.burst('sparks', p.clone().lerp(q, i / 7).add(V(rnd(-.15, .15), rnd(-.15, .15), rnd(-.15, .15))), 1, .3, .07, .22, [col, 0xffffff]); this.nip(o, 1.1, 1.6, 2, g.pos); snd.play('zap'); } }
     else if (d === 'thirst' && m !== this.drunk) { this.drunk = m; if (++this.bites % 3 === 0 && hero.hp > 0 && hero.hp < hero.max) hero.hp++; const to = hero.pos.clone(); to.y += 1.2; for (let i = 1; i <= 5; i++) fx.burst('flies', p.clone().lerp(to, i / 6), 1, .3, .06, .6, [col]); }
   }
@@ -56,7 +59,7 @@ export class Dregs {
       for (const g of this.golems()) if (!e.hits.has(g) && g.state !== 'dead') for (let i = 0; i <= 1; i += .25) { const p = a.clone().lerp(b, i); if (Math.hypot(p.x - g.pos.x, p.z - g.pos.z) < g.r + .25 && p.y < g.pos.y + 3.2 * g.s) { e.hits.add(g); this.nip(g, e.m.dmg * .4, e.m.post * .4, 2, e.pos); this.fx.burst('sparks', p, 7, 4, .07, .3, [DREGS.echo]); this.snd.play('chop'); break; } } }
       if (e.i === 1 || (e.i && !e.sung)) { e.sung = true; this.snd.play('whip', 1); } if (e.i < e.l.length || e.t < .05) return true; e.g.visible = false; e.g.userData.busy = false; return false; }); }
   update(dt) {
-    this.fly(dt); this.replay(dt);
+    this.now += dt; this.fly(dt); this.replay(dt); this.falls = this.falls.filter(f => { if ((f.t -= dt) > 0) return true; if (f.g.state === 'dead') return false; const p = f.g.pos.clone().add(V(rnd(-.4, .4), 1.3 * Math.min(f.g.s, 1.8), rnd(-.4, .4))); for (let i = 0; i < 6; i++) this.fx.burst('sparks', p.clone().add(V(i * .16, i * .5, 0)), 1, .3, .08, .3, [DREGS.star, 0xffffff]); this.nip(f.g, .7, .6); this.snd.play('zap'); f.t = .16; return --f.n > 0; });
     this.teeth = this.teeth.filter(k => { k.wait -= dt; if (k.wait > 0) return true; if (!k.o) { k.o = this.pool.find(o => !o.visible); if (!k.o || wet(k.p)) return false; k.o.visible = true; k.o.material = HUE[k.k]; k.t = 0; k.p.y = height(k.p.x, k.p.z) - .06; k.o.position.copy(k.p); k.o.rotation.set(rnd(-.25, .25), rnd(6), rnd(-.25, .25)); this.G.dust(k.p, 2); if (k.hit) this.snd.play(k.k === 'rime' ? 'chill' : 'chop'); if (k.hit) for (const g of this.golems()) if (!k.hit.has(g) && g.state !== 'dead' && Math.hypot(g.pos.x - k.p.x, g.pos.z - k.p.z) < g.r + .45) { k.hit.add(g); this.nip(g, k.dmg, 1.8, 3); if (k.dreg !== 'stone') this.touch(k.dreg, g, k.p.clone().add(V(0, .6, 0)), {}); } }
       k.t += dt; const s = k.t < .1 ? k.t / .1 : clamp(1 - (k.t - .75) / .3); k.o.scale.set(.6 + .4 * s, Math.max(.01, k.tall * s), .6 + .4 * s); if (k.t < 1.05) return true; k.o.visible = false; return false; });
     for (const g of this.golems()) { if (g.slow > 0) { g.slow -= dt; if (Math.random() < dt * 7) this.fx.burst('flies', g.pos.clone().add(V(rnd(-.4, .4), rnd(.3, 1.8) * Math.min(g.s, 1.8), rnd(-.4, .4))), 1, .3, .06, .8, [g.slowTo < .3 ? DREGS.root : DREGS.rime]); }

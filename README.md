@@ -45,13 +45,16 @@ Empty suits of armour, about his own height, that lie at twenty-three places and
 | Twin (violet) | very quick: two snips, a flurry of four, a leap |
 | Spear (yellow) | long reach: one or three thrusts, a wide sweep, a running lunge |
 | Shield (white) | shuts out slashes. Break it with a heavy, the fifth slash or a riposte. Bashes, and a slow mace |
+| Brute (green) | the broadest, with a maul. Slashes hardly move it; it barges |
 | Captain | half as big again, slow and heavy, and takes three times as much |
+
+**They think.** They hop out of the way of heavies, come at him when he has swung too far, chain one attack into the next, back off when their stance is nearly gone, and two of them come from two sides. They also notice what he does a lot of: against somebody who parries everything they hold blows back and feint (a feint never glints white), and against somebody who only slashes they guard more. It fades after a while.
 
 **They parry.** A husk that sees a slash coming may bring its weapon up, eyes yellow: your sword is thrown back and its answer comes at once, and you can parry that. The more slashes in a row it has taken, the likelier it is. Heavies, the fifth slash, ripostes and the two heaviest swords go through any guard. They lose plates, then arms, legs or head, and fight on: without the weapon arm they ram you, without a leg they crawl. A heavy knocks one off its feet, and into the next.
 
 ## Weapons
 
-Eighteen of them. They stand round the courtyard, beside landmarks and all over the field of swords. Each has its own string, its own tempo and its own five R moves (R with A, D, W, S, or nothing held). There are dregs of something old left in most of them, which only stir in an R move. They are never more than a small thing.
+Thirty-six kinds, and no two weapons are alike. They stand round the courtyard, beside landmarks and all over the field of swords. Each has its own string, its own tempo and its own five R moves (R with A, D, W, S, or nothing held). There are dregs of something old left in most of them, which only stir in an R move. They are never more than a small thing.
 
 | | how it fights | what is left in it |
 |---|---|---|
@@ -72,7 +75,27 @@ Eighteen of them. They stand round the courtyard, beside landmarks and all over 
 | Rime | even and calm, with a row of ice | what it cuts moves slowly |
 | Bough | light whirls, a very high riser | roots take hold of their feet |
 | Anchor | the heaviest swings; can be thrown | things drift towards it |
+| Pike | the longest reach: thrust after thrust | nothing |
+| Horsecutter | huge level cuts, a cut on the way back out | nothing |
+| Club | up with it, and away with it | nothing |
+| Sickle | tiny, very quick, thrown in curves | gives back a little life |
+| Trident | thrusts and whirls | water spouts up and shoves them back |
+| Fan | light and high, always hopping | wind |
+| Oar | broad sweeps there and back | water |
+| Spade | digs | teeth of stone |
+| Jawbone | bites from both sides | gives back a little life |
+| Lantern | a staff that is still lit | dazzles them for a moment |
+| Pick | over and over like a wheel | teeth of stone |
+| Comet | a fallen iron, the highest leap | small sparks fall after it |
+| Twinblade | a blade at either end, always turning | a spark |
+| Mace | short and blunt, through any guard | nothing |
+| Banner | wide, waves the wind along | dazzles |
+| Fang | a dagger: the quickest there is | sand |
+| Gate | a door. Slow, shoves everything | turns blows aside |
+| Cartwheel | thrown furthest, and comes back | embers |
 | Mirror | an even blade | an R move turns aside a blow from in front |
+
+Every one that is found has been rolled: from two thirds to nearly twice the usual length, narrow or broad, in one of eleven metals (bone and glass are light, gilt and black iron heavy), sometimes with somebody else's magic in it, one or two R moves from another kind, a string that begins from the other side, and something tied to it. Size and metal make its weight, and the weight makes its tempo, its damage, how far it throws them and whether it goes through a guard. They cannot be cut. Captains and brutes always leave one behind, others now and then.
 
 ## The basin
 
