@@ -58,3 +58,10 @@ export function elbow(s, t, a, b, pole, out) {
   pl.copy(pole).addScaledVector(ax, -pole.dot(ax)).normalize();
   return out.copy(s).addScaledVector(ax, k).addScaledVector(pl, Math.sqrt(Math.max(0, a * a - k * k)));
 }
+/** Join the meshes that hang directly on a group into one for each material: far less to draw. `runs` remembers where each closed shape ends, so that it can still be cut. */
+export function weld(g, but = []) {
+  const by = new Map(); for (const o of [...g.children]) if (o.isMesh && !o.children.length && !but.includes(o)) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); }
+  for (const [m, l] of by) { if (l.length < 2) continue; const parts = l.map(o => { o.updateMatrix(); const k = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix); return k; }), n = parts.reduce((a, k) => a + k.attributes.position.count, 0), p = new Float32Array(n * 3), q = new Float32Array(n * 3), runs = []; let at = 0;
+    for (const k of parts) { p.set(k.attributes.position.array, at * 3); q.set(k.attributes.normal.array, at * 3); at += k.attributes.position.count; runs.push(at); } const b = new T.BufferGeometry(); b.setAttribute('position', new T.BufferAttribute(p, 3)); b.setAttribute('normal', new T.BufferAttribute(q, 3)); b.userData.runs = runs; for (const o of l) g.remove(o); const o = new T.Mesh(b, m); o.castShadow = o.receiveShadow = true; g.add(o); }
+  return g;
+}

@@ -6,7 +6,7 @@ import { height, solids, wide } from './land.js';
    so whatever is cut comes apart exactly where the sword went. What is cut off topples or tumbles, and is then a thing
    like any other: it can be cut again, picked up and thrown. */
 
-const UP = V(0, 1, 0), q = new T.Quaternion(), LIFE = 50, MOST = 48, CRUMB = .42;
+const UP = V(0, 1, 0), q = new T.Quaternion(), MOST = 26, CRUMB = .55;
 /** Things that can be cut: { x, z, y, top, r, parts, solid, cap }. hard and big ones take a heavy; feet are the places a thing with several legs stands. */
 export const props = [];
 export const RAW = { wood: mat(0xf0c795), clay: mat(0xe58a5c), ember: mat(0xff9a4a, { emissive: 0xc24a12, emissiveIntensity: .8 }), flesh: mat(0xf0705c) };
@@ -102,7 +102,7 @@ export class Cleaver {
   free(g) { this.scene.remove(g); g.userData.own.forEach(b => b.dispose()); }
   unblock(b) { if (b.block) { for (const s of b.block) { const i = solids.indexOf(s); if (i >= 0) solids.splice(i, 1); } b.block = null; } }
   drop(b) { this.unblock(b); this.free(b.g); b.dead = true; this.loose = this.loose.filter(o => o !== b); }
-  add(b) { this.scene.add(b.g); this.loose.push(b); if (this.loose.length > MOST) for (const o of this.loose) if (o.t < LIFE && !o.held) { o.t = LIFE; break; } return b; } // too many, and the sand takes the oldest
+  add(b) { b.life ??= b.axis ? 26 : b.r < .55 ? rnd(3.2, 5) : b.r < 1.1 ? rnd(6, 9) : rnd(11, 15); /* crumbs go first, great blocks last */ this.scene.add(b.g); this.loose.push(b); if (this.loose.length > MOST) for (const o of this.loose) if (o.t < o.life && !o.held) { o.t = o.life; break; } return b; } // too many, and the sand takes the oldest
   /** A piece that flies: thrown at v, turning at w. */
   toss(pieces, v, w, cap = RAW.clay) { const c = centre(pieces); return c && this.add({ ...solidify(pieces, c), v, w, cap, t: 0, hits: 0 }); }
   /** Cut something clean in two and let both halves go. */
@@ -140,7 +140,7 @@ export class Cleaver {
   /** It is gone from where it stood, until it comes back. */
   vanish(k) { k.parts.forEach(o => k.first.parts.includes(o) ? o.visible = false : this.free(o)); k.parts = []; k.top = -99; k.solid.top = -99; }
   /** The nearest loose piece within reach of p. */
-  near(p, reach) { let best = null, m = reach; const v = V(); for (const b of this.loose) { if (b.held || b.t > LIFE || (b.axis && !b.still)) continue; v.copy(p).sub(b.g.position).applyQuaternion(q.copy(b.g.quaternion).invert()); const d = b.box.distanceToPoint(v); if (d < m) { m = d; best = b; } } return best; }
+  near(p, reach) { let best = null, m = reach; const v = V(); for (const b of this.loose) { if (b.held || b.t > b.life || (b.axis && !b.still)) continue; v.copy(p).sub(b.g.position).applyQuaternion(q.copy(b.g.quaternion).invert()); const d = b.box.distanceToPoint(v); if (d < m) { m = d; best = b; } } return best; }
   /** Take hold of a piece: from here on somebody else moves it. */
   take(b) {
     this.unblock(b); const c = b.box.getCenter(V()); b.g.children.forEach(o => o.position.sub(c)); b.g.position.add(c.clone().applyQuaternion(b.g.quaternion)); (b.all ?? b.pts).forEach(p => p.sub(c)); b.pts = b.all ?? b.pts; b.all = null; b.box.translate(c.negate()); // turn about the middle
@@ -156,7 +156,7 @@ export class Cleaver {
   update(dt, now, hero, G) {
     for (const k of props) if (k.first && now > k.back && Math.hypot(k.x - hero.x, k.z - hero.z) > 12) { k.parts.forEach(o => this.free(o)); k.parts = k.first.parts; k.parts.forEach(o => o.visible = true); k.top = k.first.top; k.solid.top = k.first.solidTop; k.solid.lid = k.first.lid; k.first = null; }
     const p = V(); for (const b of [...this.loose]) {
-      if (b.dead || b.held) continue; b.t += dt; if (b.t > LIFE) { this.unblock(b); b.g.position.y -= dt * Math.max(1.1, b.r * .7); if (b.t > LIFE + 2.5) this.drop(b); continue; } // in the end the sand takes it
+      if (b.dead || b.held) continue; b.t += dt; if (b.t > b.life) { if (!b.gone) { b.gone = true; this.unblock(b); b.deep = b.g.position.y - height(b.g.position.x, b.g.position.z); G.crumble2(b); } const k = clamp((b.t - b.life) / .7); b.g.scale.setScalar(Math.max(.01, 1 - k * k)); b.g.position.y -= dt * b.deep * 1.2; if (k >= 1) this.drop(b); continue; } // in the end it falls to sand
       if (b.still) continue;
       if (b.axis) { // felled: it turns over the edge of its stump, slowly and then all at once
         b.av += 15 / Math.max(1.6, b.tall) * Math.sin(b.a + .14) * dt; b.a += b.av * dt; b.g.quaternion.setFromAxisAngle(b.axis, b.a); let deep = 0, far = null;

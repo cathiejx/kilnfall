@@ -1,6 +1,6 @@
 # Kilnfall
 
-A sword-fighting sandbox in chunky pixels. You are a black tomcat the size of a bear, in mossy, worn-out plate, with a greatsword longer than you are. The pots have got up and walked.
+A sword-fighting sandbox in chunky pixels. You are a black tomcat the size of a bear, in mossy, worn-out plate, with a greatsword longer than you are. The pots have got up and walked, and so has the armour of whoever came before you.
 
     npm run dev
 
@@ -18,22 +18,56 @@ Then open http://localhost:5173. There is no build step and nothing to install: 
 | Dodge | Q. While running it is a slide; it also works once in the air |
 | Jump | Space, again in the air, or off a kiln |
 | Climb | push into a tree, rock, pillar or kiln, or jump at it. W up, S down, A and D round it. Space leaps up; Space with W released kicks off |
-| Climb a golem | jump at it while pushing towards it. Slash drives the sword in, deepest near the top. It cannot reach you there, but after a few seconds its eyes go teal and it shakes you off |
+| Climb a golem | E beside it, or jump at it. W is always up, and at the top he stands on it and rides: |
+| ... steer it | WASD. It walks over husks, and strikes whatever is in front of it, other golems too |
+| ... stab it | slash, deepest near the top |
+| ... tear a piece off | R. It throws him clear |
+| ... hold on | hold parry when its eyes go teal and it bucks. That wears it out instead of throwing him |
+| ... leap off | Space. R on the way down plunges |
+| Take another sword | E beside one that stands in the ground. His old one stays in its place |
 | Pick up, toss | E (a round-pot button on a phone, RB on a gamepad) takes the nearest pot or cut piece. E again tosses it up in front of you, to be cut out of the air; slash throws it. What is too heavy to lift has to be cut smaller |
 | Camera | mouse, or arrow keys |
 | Wake the colossus | hit the hill in the west, or press T |
-| Sandbox | When the last golem falls, more get up out of the sand a few seconds later, and every third time it is a giant. G adds a golem, B adds a giant, X clears them and keeps it quiet until you add another, P makes them stop or start fighting |
+| Sandbox | When the last golem falls, more get up out of the sand a few seconds later, and every third time it is a giant. G adds a golem, B adds a giant, H adds a pack of husks, X clears them and keeps it quiet until you add another, P makes them stop or start fighting |
 | Sound | M turns it off and on |
 
 On a phone, the left half of the screen is a stick (push it all the way to run) and dragging the right half turns the camera. Gamepads work too. Leaves, golems and kilns open a round window when they would hide the cat.
 
-Leave him alone and he plants the sword and stands behind it, and in the end goes down on one knee. Golems have no health bars: their clay blackens as they are hurt, and they tremble when their posture is about to break.
+Leave him alone and he plants the sword and stands behind it, and in the end goes down on one knee. There are no bars at all. He flinches the way he was hit; when he is badly hurt the edges of the picture darken and pulse, and he shakes when his guard is about to go. He heals after five seconds without a blow. Golems and husks have no bars either: they blacken as they are hurt, and they tremble when their posture is about to break.
+
+## Husks
+
+Empty suits of armour, about his own height, that lie in packs of three or four at ten places and get up together when you come close. At most two attack at a time and never at the same moment, so everything can be parried.
+
+| | how it fights |
+|---|---|
+| Blade (red) | a quick cut, two crossing cuts, a stab, and an overhead cut it holds back to catch hasty parries |
+| Twin (violet) | very quick: two snips, a flurry of four, a leap |
+| Spear (yellow) | long reach: one or three thrusts, a wide sweep, a running lunge |
+| Shield (white) | shuts out slashes. Break it with a heavy, the fifth slash or a riposte. Bashes, and a slow mace |
+| Captain | half as big again, slow and heavy, and takes three times as much |
+
+**They parry.** A husk that sees a slash coming may bring its weapon up, eyes yellow: your sword is thrown back and its answer comes at once, and you can parry that. The more slashes in a row it has taken, the likelier it is. Heavies, the fifth slash, ripostes and the two heaviest swords go through any guard. They lose plates, then arms, legs or head, and fight on: without the weapon arm they ram you, without a leg they crawl. A heavy knocks one off its feet, and into the next.
+
+## Swords
+
+One of each stands round the courtyard, and more in the field of swords and beside some landmarks. Each has its own string and tempo; `src/arms.js` has the numbers.
+
+| | |
+|---|---|
+| Greatsword | his own: five slashes |
+| Falchion | short and quick: six, and he hardly stands still |
+| Long blade | reaches furthest for its weight: wide level cuts, a thrust, and a full ring to end |
+| Cleaver | slow: left, right and down, through any guard |
+| Monolith | a standing stone with a handle. Two whirls and a slam, very slow, nearly three times the damage |
 
 ## The basin
 
-The basin is about 220 m across, and paths lead from the round courtyard in the middle to fourteen places: a pond with stepping dishes, a stepped rock, a broken bridge with gaps to leap, the ribs of a giant pot, a watchtower with a stair round the outside, a stone cat as tall as a tower, a great bell to hit, a field of giant swords, a potter's wheel that still turns and takes you with it, three flat-topped rocks with bridges between them, a potters' yard full of jars, a blossom grove, a windmill, and the hill in the west. Anything flat can be stood on. Trees, pillars, banner poles, pots and reeds and the great ribs can be cut with any swing, and boulders and whole kilns with a heavy or the fifth slash. They part along the line the blade took, and every piece can be cut again, picked up and thrown. Large pieces are in the way and can be stood on. A falling tree or pillar hurts golems under it. Everything comes back once you have been away a while. Golems cannot climb.
+The basin is about 220 m across, and paths lead from the round courtyard in the middle to fourteen places: a pond with stepping dishes, a stepped rock, a broken bridge with gaps to leap, the ribs of a giant pot, a watchtower with a stair round the outside, a stone cat as tall as a tower, a great bell to hit, a field of giant swords, a potter's wheel that still turns and takes you with it, three flat-topped rocks with bridges between them, a potters' yard full of jars, a blossom grove, a windmill, and the hill in the west. Anything flat can be stood on. Trees, pillars, banner poles, pots and reeds and the great ribs can be cut with any swing, and boulders and whole kilns with a heavy or the fifth slash. They part along the line the blade took, and every piece can be cut again, picked up and thrown. Large pieces are in the way and can be stood on. Crumbs turn to sand after a few seconds and big pieces after about fifteen. A falling tree or pillar hurts golems under it. Everything comes back once you have been away a while. Golems cannot climb.
 
 Golems sleep in the open country between, at least 40 m apart. One wakes only when you are almost on top of it (3 m if you walk, 5 m if you run), gives up when you are 24 m away, and goes home to sleep. One you have broken is back about two minutes later, once you are well away.
+
+Beyond the dunes is the broken rim of a colossal bowl, and tower-high jars walk slowly round it. The grass can be mown and grows back.
 
 A day lasts seven minutes and starts in the evening. At night the kilns are lit and there are fireflies. The music is made up as it plays, and drums come in when something is after you.
 
@@ -66,7 +100,7 @@ Its hands and eyes flash white for a blow that can be parried, which makes it re
 - **Parry:** a golem's eyes flash white just before a blow lands. Parry within 0.2 s and your next slash hits double. Hasty presses shrink the window to 0.13 s, 0.07 s, then nothing; half a second's calm or a clean parry restores it.
 - **Last-moment dodge:** a dodge begun within 0.24 s of the blow earns the same double hit as a parry, against teal attacks too.
 - **Plunging:** a heavy in the air hits harder the further you have fallen.
-- **Posture** (yellow line under your health): blocking fills yours, and a full bar leaves you open for 1.2 s. A parry can never break you. It drains after 1 s without a blow, twice as fast while you hold block, and more slowly the more hurt you are. It does not drain while you attack, run or dodge.
+- **Posture:** blocking fills yours, and a full bar leaves you open for 1.2 s. A parry can never break you. It drains after 1 s without a blow, twice as fast while you hold block, and more slowly the more hurt you are. It does not drain while you attack, run or dodge.
 - **Golem posture:** slashes, heavies and parries fill it. A broken golem is open for 2.4 s, and heavies do 2.5 times their damage. Miss the chance and it gets up still shaken.
 - **Dodge:** 0.5 s long, and safe for the first 0.4 s.
 - **Feint:** parry during your own wind-up.
@@ -88,6 +122,7 @@ Run `./stamp.sh`. It gives all the game's files one version, so that a browser n
 - `LOSSES` and `Golem.lose` in `src/golem.js`: when golems lose parts, and which.
 - `Hero.hang` in `src/hero.js`: how the greatsword droops and drags. `scar` and `groove` in `src/fx.js`: the marks it leaves.
 - `cut` in each blow in `src/hero.js`: the path of the blade. `Hero.follow` works the body out from it. `src/cleave.js`: slicing, slicing again, falling and tumbling. `G.grab`, `G.release` and `G.pelt` in `src/main.js`: picking up and throwing.
+- `BLOWS` and `HUSKS` in `src/husk.js`: every husk attack and its timing, and how tough and how sharp each kind is. `PACKS` in `src/main.js`: where they lie. `src/blades.js`: where the swords stand.
 - `src/land.js`: the ground, what can be stood on, and collisions. `src/places.js`: the landmarks, pots and banners. `src/birds.js`: the birds.
 - `C` in `src/util.js`: colours. The outline shader is in `src/main.js`.
 

@@ -36,9 +36,9 @@ export function floor(x, z, y) {
 }
 export const footing = (x, z, y) => floor(x, z, y + STEP);
 /** Push a circle at height y out of whatever stands there, and in from the rim. Returns the wall's normal if it touched one. */
-export function collide(p, r, y = p.y) {
+export function collide(p, r, y = p.y, wade = false) {
   let n = null;
-  for (const s of solids) { if (y >= s.top - STEP || y + 1.8 < s.base) continue; const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz) || .01, m = wide(s, y) + r;
+  for (const s of solids) { if (wade && s.loose || y >= s.top - STEP || y + 1.8 < s.base) continue; const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz) || .01, m = wide(s, y) + r;
     if (d < m) { n = { x: dx / d, z: dz / d, top: s.top ?? 99, s }; p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; } }
   const d = Math.hypot(p.x, p.z); if (d > RADIUS - 1) { p.x *= (RADIUS - 1) / d; p.z *= (RADIUS - 1) / d; }
   return n;

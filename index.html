@@ -3,32 +3,28 @@
 <head>
 <meta charset="utf-8">
 <title>Kilnfall</title>
-<meta name="claude:search" content="Kilnfall is a 3D sword-fighting sandbox in chunky pixels. The player is an old knight in mossy, rusted armour with a greatsword, who takes clay golems apart limb by limb among old kilns, cuts up almost everything that stands, cuts the pieces again, and picks them up and throws them.">
+<meta name="claude:search" content="Kilnfall is a 3D sword-fighting sandbox in chunky pixels. The player is a great black tomcat in mossy armour with a greatsword, who fences with packs of empty armour and takes clay golems apart limb by limb among old kilns, cuts up almost everything that stands, cuts the pieces again, and picks them up and throws them.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23ff7a2a' d='M3 0h2v3h1v1h1v4H1V4h1V3h1z'/%3E%3C/svg%3E">
 <script>/* a browser may keep an old copy of this page: ask what the newest is, and go to it */
 addEventListener('load', async () => { try { const v = t => t.match(/main\.js\?v=(\w+)/)?.[1], now = v(document.documentElement.innerHTML), next = v(await (await fetch(location.pathname, { cache: 'no-store' })).text()); if (now && next && next !== now && sessionStorage.fresh !== next) { sessionStorage.fresh = next; location.replace(location.pathname + '?v=' + next); } } catch {} });</script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./src/birds.js":"./src/birds.js?v=8c5e00ec","./src/cleave.js":"./src/cleave.js?v=8c5e00ec","./src/colossus.js":"./src/colossus.js?v=8c5e00ec","./src/fx.js":"./src/fx.js?v=8c5e00ec","./src/golem.js":"./src/golem.js?v=8c5e00ec","./src/hero.js":"./src/hero.js?v=8c5e00ec","./src/land.js":"./src/land.js?v=8c5e00ec","./src/main.js":"./src/main.js?v=8c5e00ec","./src/places.js":"./src/places.js?v=8c5e00ec","./src/util.js":"./src/util.js?v=8c5e00ec","./src/world.js":"./src/world.js?v=8c5e00ec"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./src/arms.js":"./src/arms.js?v=8a6f31c3","./src/birds.js":"./src/birds.js?v=8a6f31c3","./src/blades.js":"./src/blades.js?v=8a6f31c3","./src/cleave.js":"./src/cleave.js?v=8a6f31c3","./src/colossus.js":"./src/colossus.js?v=8a6f31c3","./src/fx.js":"./src/fx.js?v=8a6f31c3","./src/golem.js":"./src/golem.js?v=8a6f31c3","./src/hero.js":"./src/hero.js?v=8a6f31c3","./src/husk.js":"./src/husk.js?v=8a6f31c3","./src/land.js":"./src/land.js?v=8a6f31c3","./src/main.js":"./src/main.js?v=8a6f31c3","./src/places.js":"./src/places.js?v=8a6f31c3","./src/util.js":"./src/util.js?v=8a6f31c3","./src/world.js":"./src/world.js?v=8a6f31c3"}}</script>
 <style>
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:#3a2348;color:#fff0d9;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none;outline:none}
-#hud{transition:opacity .6s;position:fixed;left:20px;top:18px;pointer-events:none}
-#hp{display:flex;gap:7px}#hp i{width:18px;height:24px;background:#54d0c0;border:3px solid #3a2348;border-radius:9px 9px 4px 4px}#hp i.off{background:#3a234877}
-#post{height:5px;width:0;margin-top:7px;border-radius:3px;background:#ffd23f;transition:opacity .3s}#line{width:143px}
 .touch{position:fixed;width:76px;height:76px;border-radius:50%;border:0;opacity:.8;display:none;touch-action:none}body.t .touch{display:block}.touch svg{width:40px;fill:none;stroke:#3a2348;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #bA{right:20px;bottom:104px;background:#ffb45e}#bP{right:104px;bottom:60px;background:#54d0c0}#bD{right:20px;bottom:20px;background:#ffd23f}#bJ{right:104px;bottom:144px;background:#fff0d9}#bH{right:20px;bottom:188px;background:#e8705a}#bG{right:104px;bottom:228px;background:#c9b6e4}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
-<div id="hud"><div id="hp" role="img" aria-label="Health"></div><div id="line"><div id="post"></div></div></div>
 <button class="touch" id="bA" aria-label="Slash"><svg viewBox="0 0 24 24"><path d="M4 18C14 18 20 12 20 4"/></svg></button>
 <button class="touch" id="bH" aria-label="Heavy slash"><svg viewBox="0 0 24 24"><path d="M3 14C10 22 21 16 20 4M8 5l4 4"/></svg></button>
 <button class="touch" id="bP" aria-label="Parry"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg></button>
 <button class="touch" id="bD" aria-label="Dodge"><svg viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
 <button class="touch" id="bJ" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 11l7-7 7 7"/></svg></button>
 <button class="touch" id="bG" aria-label="Pick up or toss"><svg viewBox="0 0 24 24"><path d="M7 9h10v-6H7zM4 14c0 5 3 7 8 7s8-2 8-7"/></svg></button>
-<script type="module" src="./src/main.js?v=8c5e00ec"></script>
+<script type="module" src="./src/main.js?v=8a6f31c3"></script>
 </body>
 </html>
