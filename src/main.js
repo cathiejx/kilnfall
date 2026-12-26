@@ -32,6 +32,7 @@ const post = new T.ShaderMaterial({ depthTest: false, uniforms: { ...RIFT, c: { 
       float s=max(dot(normalize(vec3((u*2.-1.)*lens,-1.)),sunV),0.);k=mix(k,sunC,(pow(s,5.)*.42+pow(s,40.)*.22)*air*smoothstep(14.,190.,m)*(m>326.?.45:1.));
       k=k/(1.+max(max(k.r,k.g),k.b)*.22)*1.12;k=mix(k,vec3(.042,.017,.065),ink*.85);
       vec2 q=u-.5;k=mix(k,vec3(.75,.06,.08),hurt*smoothstep(.2,.75,length(q)));
+      crack(k,m);
       ${RENT.tail}
       gl_FragColor=vec4(pow(clamp(k,0.,1.),vec3(1./2.2)),1.);}` });
 const quadS = new T.Scene(), quadC = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quadS.add(new T.Mesh(new T.PlaneGeometry(2, 2), post));
@@ -228,7 +229,7 @@ const G = {
   step(g, d) { snd.play('step'); if (d < 12) shake = Math.max(shake, .045 * g.s); else if (d < 26) shake = Math.max(shake, .02 * g.s); const p = g.pos.clone(); p.y += .1; G.dust(p, 5); },
   killed(g) { const p = g.pos.clone(); p.y += 1.4; if (g.small) { const last = !g.pack.length; stop = Math.max(stop, .06); if (last || g.chief) drama = stop + .3; if (g.chief || g.kind === 'maul' || Math.random() < .2) leave(g.pos.x, g.pos.z); shake = Math.max(shake, .3); snd.play('shatter'); fx.burst('sparks', p, 22, 9, .13, .6, [C.scarf, C.ember]); fx.burst('puffs', p, 5, 2, .2, .8, [0x6b4a63, 0x8a6478]); G.dust(g.pos, 6); return; } stop = g.boss ? .2 : .07; drama = stop + (g.boss ? .7 : .22); shake = .6; snd.play('shatter'); fx.burst('shards', p, 20, 9, .18, 1.6, [C.clay, C.clayDark, C.glaze]); fx.burst('sparks', p, 26, 9, .14, .7, [C.scarf, C.ember]); G.dust(p, 14); },
 };
-const rift = new Rift({ G, fx, snd, hero, cam, props, birds, foes: () => foes(), jolt: (a, b, c = 0) => { shake = Math.max(shake, a); punch = Math.max(punch, b); stop = Math.max(stop, c); } }); RIFT.rift.value = rift.u.rift.value; RIFT.rent.value = rift.u.rent.value; post.uniforms.rift = rift.u.rift; post.uniforms.rent = rift.u.rent;
+const rift = new Rift({ G, fx, snd, hero, cam, props, birds, foes: () => foes(), hill: () => hill, jolt: (a, b, c = 0) => { shake = Math.max(shake, a); punch = Math.max(punch, b); stop = Math.max(stop, c); } }); RIFT.rift.value = rift.u.rift.value; RIFT.rent.value = rift.u.rent.value; post.uniforms.rift = rift.u.rift; Object.assign(post.uniforms, rift.u);
 const dregs = new Dregs(scene, G, fx, snd, hero, () => golems, () => foes(), (a, b, c = 0) => { shake = Math.max(shake, a); punch = Math.max(punch, b); stop = Math.max(stop, c); });
 /** Who lives where. They sleep until somebody comes close, and one that has been broken is whole again a good while later, once nobody is about. */
 const HOMES = [[24, 41, 'pot'], [-27, -14, 'brute'], [42, -35, 'tower'], [17, -70, 'beast'], [-49, 36, 'pot'], [-43, -90, 'tower', 1.75], [-98, 17, 'brute'], [73, -68, 'pot'], [-46, 88, 'beast'], [93, 35, 'brute'], [-85, -45, 'beast'], [11, 98, 'pot', 1.75], [96, -19, 'beast', 1.75], [60, 79, 'tower']].map(([x, z, k, s = 1]) => ({ x, z, k, s }));

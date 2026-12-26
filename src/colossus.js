@@ -43,11 +43,11 @@ export class Colossus {
     // marks: the places where it can be hurt
     const mark = (id, hp, r, s) => { const m = { titan: this, id, hp, max: hp, pos: V(), r, s, h: .5, state: 'mark', tint: this.tint, flash: 0, m: v(new T.MeshBasicMaterial({ color: C.ink })), hit: (...a) => this.hurt(m, ...a) }; return m; };
     this.legs = [-1, 1].map(k => { const o = new T.Group(); g.add(o); const shaft = mesh(cyl(2.1, 1.8, 1, 9), rock, 0, 0, 0, o); mesh(cyl(1.95, 2.5, 1.5, 9), deep, 0, .75, 0, o); for (let i = -1; i < 2; i++) mesh(ball(.75), pale, i * 1.15, .45, 2.05 - Math.abs(i) * .3, o);
-      const m = mark('leg', 15, 2.35, 1.4), ring = mesh(cyl(2.14, 2.24, .5, 9), m.m, 0, 1.95, 0, o), knot = [0, 1, 2, 3].map(i => mesh(new T.OctahedronGeometry(.55), m.m, Math.sin(i * TAU / 4) * 1.95, 5.2, Math.cos(i * TAU / 4) * 1.95, o)), s = { titan: this, leg: true, x, z, r: 2.5, y: 0, s: 1, prof: [[2.5, 0], [2.2, 1.5], [2.05, 9]], top: -99, base: 99, lid: 0, climb: true, cap: true, turn: 0, dx: 0, dy: 0, dz: 0, face: 0 }; solids.push(s); o.visible = false;
+      const m = mark('leg', 12, 2.35, 1.4), ring = mesh(cyl(2.14, 2.24, .5, 9), m.m, 0, 1.95, 0, o), knot = [0, 1, 2, 3].map(i => mesh(new T.OctahedronGeometry(.55), m.m, Math.sin(i * TAU / 4) * 1.95, 5.2, Math.cos(i * TAU / 4) * 1.95, o)), s = { titan: this, leg: true, x, z, r: 2.5, y: 0, s: 1, prof: [[2.5, 0], [2.2, 1.5], [2.05, 9]], top: -99, base: 99, lid: 0, climb: true, cap: true, turn: 0, dx: 0, dy: 0, dz: 0, face: 0 }; solids.push(s); o.visible = false;
       return { k, g: o, shaft, m, s, ring, knot, x: 0, z: 0, y: 0, t: 1, a: V(), b: V() }; });
-    this.seals = [0, 2.2, -2.2].map(a => { const m = mark('seal', 8.5, .85, 1); m.a = a; const o = m.g = new T.Group(); o.position.set(Math.sin(a) * 5.95, 1.6, Math.cos(a) * 5.95); o.rotation.y = a; B.g.add(o); const w = mesh(new T.TorusGeometry(1.05, .24, 5, 8), deep, 0, 0, .15, o); m.gem = mesh(new T.OctahedronGeometry(.85), m.m, 0, 0, .1, o); w.castShadow = false; return m; });
-    this.crown = mark('crown', 30, .8, 1); this.gems = [[0, 0, 1.5, .55], [.55, .2, .95, .4], [-.45, .35, 1.05, .4], [.05, -.55, .85, .42]].map(([a, b, h, r]) => { const o = mesh(new T.ConeGeometry(r, h, 5), this.crown.m, a, HEAD + h / 2 - .05, b, H.g); o.rotation.set(b * .4, 0, -a * .4); return o; });
-    this.post = { titan: this, x, z, r: .72, top: -99, y: 0, base: 99, lid: 0 }; solids.push(this.post); this.marks = [...this.legs.map(l => l.m), ...this.seals, this.crown];
+    this.seals = [0, 2.2, -2.2].map(a => { const m = mark('seal', 6, .85, 1); m.a = a; const o = m.g = new T.Group(); o.position.set(Math.sin(a) * 5.95, 1.6, Math.cos(a) * 5.95); o.rotation.y = a; B.g.add(o); const w = mesh(new T.TorusGeometry(1.05, .24, 5, 8), deep, 0, 0, .15, o); m.gem = mesh(new T.OctahedronGeometry(.85), m.m, 0, 0, .1, o); w.castShadow = false; return m; });
+    this.crown = mark('crown', 18, .8, 1); this.gems = [[0, 0, 1.5, .55], [.55, .2, .95, .4], [-.45, .35, 1.05, .4], [.05, -.55, .85, .42]].map(([a, b, h, r]) => { const o = mesh(new T.ConeGeometry(r, h, 5), this.crown.m, a, HEAD + h / 2 - .05, b, H.g); o.rotation.set(b * .4, 0, -a * .4); return o; });
+    this.post = { titan: this, x, z, r: .72, top: -99, y: 0, base: 99, lid: 0 }; solids.push(this.post); this.body = mark('body', 1, 9, 1.4); /* once it is down it can be hewn at from the ground too, and all of that tells */ this.marks = [...this.legs.map(l => l.m), ...this.seals, this.crown, this.body];
     this.arms = [-1, 1].map(k => { const o = { k, up: mesh(cyl(1.15, 1.35, 1, 7), deep, 0, 0, 0, g), lo: mesh(cyl(1.75, 1.05, 1, 8), rock, 0, 0, 0, g), sh: mesh(ball(2.15, 1), moss, 0, 0, 0, g), el: mesh(ball(1.45), deep, 0, 0, 0, g), hand: new T.Group(), S: V(), E: V(), H: V() }; g.add(o.hand); mesh(ball(1.9, 1).scale(1.1, .85, 1.1), rock, 0, 0, 0, o.hand); for (let i = -1; i < 2; i++) mesh(ball(.8), deep, i * 1.1, -.35, 1.45 - Math.abs(i) * .2, o.hand); mesh(cyl(2.2, 2.2, .55, 8), this.glow, 0, .7, 0, o.hand); return o; });
     this.place(0); this.arms.forEach(a => { this.rest(a, a.H); }); this.pose(0);
   }
@@ -57,12 +57,13 @@ export class Colossus {
   go(s) { if (this.rock && s !== 'hurl') this.fumble(); this.state = s; this.t = 0; this.done = false; }
   fumble() { const b = this.rock; this.rock = null; if (b && !b.dead) { b.held = false; b.v = V(); b.w = V(1, 0, 1); } }
   /** Can this be hurt just now? */
-  open(m) { return m.state !== 'dead' && (this.phase === 0 ? m.id === 'crown' : this.phase === 1 ? m.id === 'leg' && this.hips > 4 : this.phase === 2 ? m.id === 'seal' && this.state !== 'fall' : this.phase === 3 && m.id === 'crown'); }
+  open(m) { if (m === this.body) return (this.phase === 2 && this.state !== 'fall' || this.phase === 3) && !this.on && !this.held; return m.state !== 'dead' && (this.phase === 0 ? m.id === 'crown' : this.phase === 1 ? m.id === 'leg' && this.hips > 4 : this.phase === 2 ? m.id === 'seal' && this.state !== 'fall' : this.phase === 3 && m.id === 'crown'); }
   wake(G) { if (this.phase) return; this.phase = 1; this.go('rise'); G.sound('wake'); G.sound('groan'); G.sound('boom'); this.legs.forEach(l => { const p = this.at(l.k * 4.6, 0); l.x = p.x; l.z = p.z; l.y = 0; l.g.visible = true; }); }
   /** A place given to its left and in front of it. */
   at(side, ahead) { const s = Math.sin(this.face), c = Math.cos(this.face); return V(this.pos.x + side * c + ahead * s, 0, this.pos.z - side * s + ahead * c); }
   hurt(k, m, from, boost, G) {
     if (this.phase === 0) { this.wake(G); return true; } if (!this.open(k)) { G.sound('clink'); return false; }
+    if (k === this.body) { k = this.seals.find(o => o.state !== 'dead' && this.phase === 2) ?? this.crown; if (!this.open(k)) return false; }
     k.hp -= m.dmg * boost; k.flash = 1; this.flash = 1; this.jolt = Math.max(this.jolt, .12); if (k.hp > 0) return true;
     k.state = 'dead'; G.crumble(k, G.at ?? k.pos); this.cool = Math.max(this.cool, 1.4);
     if (k.id === 'leg') this.legs.every(l => l.m.state === 'dead') ? this.go('buckle') : this.go('reel');
@@ -78,8 +79,10 @@ export class Colossus {
   /** The tiles come off its chest, and there is something to climb. */
   shed(G) { this.phase = 3; this.go('reel'); this.g.updateMatrixWorld(true); for (const o of this.tiles) { const p = o.getWorldPosition(V()), v = p.clone().sub(this.pos).setY(0).normalize().multiplyScalar(rnd(6, 10)); G.cleaver.toss(entire([o]), v.setY(rnd(4, 8)), V(rnd(-4, 4), rnd(-2, 2), rnd(-4, 4)), RAW.clay); o.visible = false; } this.B.s.climb = true; G.sound('shatter'); G.sound('boom'); G.quiver(.5, this.pos); }
   parried(G) { this.go('reel'); }
+  /** The Seam goes through it as it goes through everything. */
+  sunder(G) { if (this.phase === 4) return; if (this.phase === 0) this.wake(G); this.phase = 4; this.go('dying'); G.sound('groan'); G.sound('crack'); }
   /** Its own boulder comes back. True if it hit. */
-  batter(b, G) { if (!this.awake) return false; const p = b.g.position; if (!this.tiers.some(({ s }) => p.y > s.base - 1 && p.y < s.top + 1 && Math.hypot(p.x - s.x, p.z - s.z) < s.r + b.r * .5)) return false; const k = this.marks.filter(m => this.open(m)).sort((a, c) => a.pos.distanceTo(p) - c.pos.distanceTo(p))[0]; if (this.phase < 4 && this.state !== 'fall' && this.state !== 'buckle' && this.state !== 'rise') this.go('reel'); if (k) { G.at = k.pos.clone(); this.hurt(k, { dmg: 5 }, p, 1, G); } G.quiver(.4, p); G.sound('boom'); return true; }
+  batter(b, G) { if (!this.awake) return false; const p = b.g.position; if (!this.tiers.some(({ s }) => p.y > s.base - 1 && p.y < s.top + 1 && Math.hypot(p.x - s.x, p.z - s.z) < s.r + b.r * .5)) return false; const k = this.marks.filter(m => m !== this.body && this.open(m)).sort((a, c) => a.pos.distanceTo(p) - c.pos.distanceTo(p))[0]; if (this.phase < 4 && this.state !== 'fall' && this.state !== 'buckle' && this.state !== 'rise') this.go('reel'); if (k) { G.at = k.pos.clone(); this.hurt(k, { dmg: 5 }, p, 1, G); } G.quiver(.4, p); G.sound('boom'); return true; }
   /** Which storey the knight is on: 0 for the ground, 1 hips, 2 chest, 3 head. */
   storey(h) { const y = h.pos.y + h.y; let n = 0; if (h.state === 'climb') return 0; this.tiers.forEach(({ s }, i) => { if (y > s.top - .4 && Math.hypot(h.pos.x - s.x, h.pos.z - s.z) < s.lid + .3) n = i + 1; }); return n; }
   /** Something a blow can come from. */
@@ -146,7 +149,7 @@ export class Colossus {
       }
       s.x = x; s.z = z; s.y = b; s.base = this.state === 'fall' && s === this.A.s ? 99 : b; s.face = f; s.top = top;
     }
-    const h = this.H.s; Object.assign(this.post, { x: h.x, z: h.z, base: h.top, top: this.crown.state === 'dead' ? -99 : h.top + 1.1 }); this.crown.pos.set(h.x, h.top, h.z);
+    const h = this.H.s; Object.assign(this.post, { x: h.x, z: h.z, base: h.top, top: this.crown.state === 'dead' ? -99 : h.top + 1.1 }); this.crown.pos.set(h.x, h.top, h.z); this.body.pos.set(this.pos.x, height(this.pos.x, this.pos.z), this.pos.z);
     for (const m of this.seals) { const a = this.face + m.a; m.pos.set(this.pos.x + Math.sin(a) * 5.4, this.B.s.y, this.pos.z + Math.cos(a) * 5.4); }
   }
   /** Where a hand lies when it has nothing to do. */
